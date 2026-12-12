@@ -149,8 +149,8 @@ class LLMClient:
                     resp.raise_for_status()
                 retry_after = resp.headers.get("Retry-After")
                 is_num = retry_after and retry_after.replace(".", "", 1).isdigit()
-                wait_s = float(retry_after) if is_num else (2**attempt) + random.uniform(0.1, 0.6)
-                self.sleep_fn(min(wait_s, 15.0))
+                wait_s = float(retry_after) if is_num else (2**attempt) * 3 + random.uniform(0.5, 1.5)
+                self.sleep_fn(min(wait_s, 62.0))
                 continue
             resp.raise_for_status()
             data = resp.json()

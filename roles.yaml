@@ -15,6 +15,9 @@ roles:
     - provider: groq
       model: openai/gpt-oss-120b
       reasoning_effort: medium
+    - provider: groq
+      model: openai/gpt-oss-20b
+      reasoning_effort: medium
     - provider: cloudflare_workers_ai
       model: "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
     - provider: local_llama_cpp
