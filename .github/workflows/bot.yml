@@ -59,6 +59,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           TURSO_DB_URL: ${{ secrets.TURSO_DB_URL }}
           TURSO_WRITE_TOKEN: ${{ secrets.TURSO_WRITE_TOKEN }}
+          SETTINGS_ENCRYPTION_KEY: ${{ secrets.SETTINGS_ENCRYPTION_KEY }}
           LOCAL_GGUF_PATH: ${{ vars.LOCAL_GGUF_PATH }}
         run: python -m bot.main --healthcheck
 
