@@ -79,7 +79,10 @@ class RepoManager:
 
     def apply_diff(self, unified_diff: str) -> tuple[bool, str]:
         patch = unified_diff if unified_diff.endswith("\n") else unified_diff + "\n"
-        res = self._run_git(["apply", "--recount", "--whitespace=nowarn", "-"], input_text=patch)
+        res = self._run_git(
+            ["apply", "--recount", "-C1", "--ignore-whitespace", "--whitespace=nowarn", "-"],
+            input_text=patch,
+        )
         if res.returncode != 0:
             return False, (res.stderr or res.stdout).strip()[:400]
         return True, "applied"
