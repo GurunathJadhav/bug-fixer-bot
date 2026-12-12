@@ -593,7 +593,7 @@ def create_app(
 
         raw_body = request.get_data()
         header_secret = request.headers.get("X-Webhook-Secret", "")
-        sig_header = request.headers.get("X-Hub-Signature-256", "")
+        sig_header = request.headers.get("X-Hub-Signature-256") or request.headers.get("X-Hub-Signature", "")
         expected_sig = sign_payload(raw_body, expected)
 
         valid_plain = bool(header_secret and hmac.compare_digest(header_secret, expected))
