@@ -222,7 +222,7 @@ class LLMClient:
                     continue
 
                 budget = self.rate_limiter.max_call_budget(spec)
-                effective_out = min(max_output_tokens, max(256, budget - est_input))
+                effective_out = min(max_output_tokens, max(1200, budget - est_input))
                 est_total = est_input + effective_out
 
                 fits, reason = self.rate_limiter.can_fit(target.provider, target.model, spec, est_total)
@@ -327,19 +327,20 @@ class LLMClient:
         ]
         last_error: str = ""
         for attempt in range(2):
+            call_messages = list(messages)
             if attempt == 1:
-                messages.append(
+                call_messages.append(
                     {
                         "role": "user",
                         "content": (
-                        f"Your previous output was invalid JSON or failed schema validation ({last_error}). "
-                        "Return ONLY valid JSON matching the schema."
-                    ),
+                            f"Previous output was invalid/truncated JSON ({last_error}). "
+                            "Return ONLY valid, compact JSON matching the schema with no truncation."
+                        ),
                     }
                 )
             result = self.complete(
                 role=role,
-                messages=messages,
+                messages=call_messages,
                 run_id=run_id,
                 max_output_tokens=max_output_tokens,
             )
@@ -354,5 +355,8 @@ class LLMClient:
             except (ValidationError, json.JSONDecodeError, ValueError) as exc:
                 last_error = str(exc)[:200]
                 logger.warning("JSON validation failed (attempt %d): %s", attempt + 1, last_error)
+                targets = self.config.roles.get(role, [])
+                if len(targets) > 1:
+                    self.config.roles[role] = [*targets[1:], targets[0]]
 
         raise ValueError(f"Model output failed Pydantic validation after retry: {last_error}")
