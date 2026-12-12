@@ -24,7 +24,7 @@ providers:
         context_window: 131072
         rpm: 30
         rpd: 1000
-        tpm: 6000
+        tpm: 8000
         tpd: 100000
         supports_images: false
       meta-llama/llama-prompt-guard-2-86m:
