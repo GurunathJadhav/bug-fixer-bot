@@ -15,8 +15,13 @@ htmlcov/
 
 # Environment & Local DB / Buffers
 .env
+.env.local
+.vercel
 *.db
 *.sqlite
 *.sqlite3
 db_buffer.json
 tmp_repos/
+
+.vercel
+.env*

@@ -28,7 +28,7 @@ strictness: balanced
 - in-review: none
 - blocked: none
 - next-ready: none
-- counts: backlog: 0, planning: 0, done: 8, cancelled: 0
+- counts: backlog: 0, planning: 0, done: 9, cancelled: 0
 
 ## Recent Events (last 5)
 <!-- Chronological order: <compact-utc> <event-type> <id> <summary> -->
@@ -43,7 +43,7 @@ strictness: balanced
 - none
 
 ## Next Action
-Ready for deployment; configure projects, tokens, LLM roles, and webhooks in `/projects` and `/settings`.
+Live on Vercel (`https://bug-fixer-bot.vercel.app`) and GitHub (`GurunathJadhav/bug-fixer-bot`).
 
 ## Key Decisions
 <!-- One-liner per decision: - <D-id>: <title> (<status>) -->

@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% set show_filters = false %}
+{% set show_charts = false %}
 {% block title %}Projects — Bug Fixer Bot{% endblock %}
 {% block content %}
 <div class="card" style="margin-bottom:20px;">
@@ -8,7 +9,7 @@
     <table>
       <thead>
         <tr>
-          <th>Project</th><th>Repository</th><th>Base</th><th>Hook Path</th><th>Tickets</th><th>PRs Opened</th>
+          <th>Project</th><th>GitHub Repo</th><th>Base Branch</th><th>Jira Hook Path</th><th>Tickets</th><th>PRs</th>
           <th>Merged</th><th>Success %</th><th>Tokens</th><th>Actions</th>
         </tr>
       </thead>
@@ -27,7 +28,6 @@
           <td style="display:flex; gap:6px;">
             <a class="btn btn-secondary" href="{{ url_for('projects', edit=p.name) }}">Edit</a>
             <a class="btn btn-secondary" href="{{ url_for('tickets', application=p.name) }}">Tickets</a>
-            <a class="btn btn-secondary" href="{{ url_for('llm_usage', application=p.name) }}">LLM</a>
             <form method="post" action="{{ url_for('projects') }}" style="margin:0;">
               <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
               <input type="hidden" name="action" value="delete">
@@ -37,7 +37,7 @@
           </td>
         </tr>
         {% else %}
-        <tr><td colspan="10" style="color:var(--muted);">No projects configured in DB yet. Create one below.</td></tr>
+        <tr><td colspan="10" style="color:var(--muted);">No projects configured yet. Create one below.</td></tr>
         {% endfor %}
       </tbody>
     </table>
@@ -46,6 +46,11 @@
 
 <div class="card">
   <h2 style="margin-top:0;">Create / Update Project</h2>
+  <p style="color:var(--muted); margin-top:-4px; margin-bottom:14px;">
+    Bot pulls from <strong>Base Branch</strong> (e.g. <code>develop</code>), creates <code>fix/&lt;JIRA-KEY&gt;-...</code> from it, and pushes the fix branch to <code>origin</code> for manual PR / merge.
+    Build/test commands &amp; global defaults live in <a href="{{ url_for('settings') }}">Tokens &amp; Settings</a>.
+  </p>
+
   {% with messages = get_flashed_messages(with_categories=true) %}
     {% for cat, msg in messages %}
       <div class="flash" style="{% if cat == 'ok' %}background:rgba(34,197,94,0.15); border-color:var(--ok);{% endif %}">{{ msg }}</div>
@@ -58,107 +63,90 @@
 
     <div class="charts-grid">
       <div>
-        <h3>1. Repository &amp; Commands</h3>
+        <h3>1. Project &amp; GitHub</h3>
         <div class="filter-group" style="margin-bottom:10px;">
           <label>Project Name (matches Jira Component / App)</label>
           <input type="text" name="name" placeholder="sample-api" value="{{ edit_proj.name if edit_proj else '' }}" required>
         </div>
         <div class="filter-group" style="margin-bottom:10px;">
-          <label>GitHub Repo URL or owner/repo</label>
+          <label>GitHub Repo URL (for pull &amp; push)</label>
           <input type="text" name="repo" placeholder="https://github.com/owner/sample-api" value="{{ edit_proj.repo if edit_proj else '' }}" required>
         </div>
         <div class="filter-group" style="margin-bottom:10px;">
-          <label>Base Branch</label>
+          <label>Base Branch (for code pull &amp; fix branch base)</label>
           <input type="text" name="base_branch" value="{{ edit_proj.base_branch if edit_proj else 'develop' }}">
         </div>
         <div class="filter-group" style="margin-bottom:10px;">
-          <label>Install Command</label>
-          <input type="text" name="install_command" value="{{ edit_proj.install_command if edit_proj else 'pip install -r requirements.txt' }}">
-        </div>
-        <div class="filter-group" style="margin-bottom:10px;">
-          <label>Test Command</label>
-          <input type="text" name="test_command" value="{{ edit_proj.test_command if edit_proj else 'pytest -q' }}">
-        </div>
-        <div class="filter-group" style="margin-bottom:10px;">
-          <label>Protected Paths (comma-separated)</label>
-          <input type="text" name="protected_paths" placeholder=".github/workflows/, .env, auth/" value="{{ edit_proj.protected_paths_csv if edit_proj else '' }}">
-        </div>
-        <div class="filter-group" style="margin-bottom:10px;">
-          <label>Allowed Paths (comma-separated)</label>
-          <input type="text" name="allowed_paths" placeholder="src/, app/, tests/" value="{{ edit_proj.allowed_paths_csv if edit_proj else '' }}">
-        </div>
-        <div class="filter-group" style="margin-bottom:10px;">
-          <label>Project GitHub Token (Encrypted, Optional Override)</label>
+          <label>GitHub Token (Encrypted)</label>
           <input type="password" name="gh_token" placeholder="github_pat_..." autocomplete="off">
         </div>
       </div>
 
       <div>
-        <h3>2. Jira Configuration (Optional Override)</h3>
+        <h3>2. Jira &amp; Hooks</h3>
         <div class="filter-group" style="margin-bottom:10px;">
-          <label>Jira Base URL</label>
-          <input type="text" name="jira_base_url" placeholder="https://your-org.atlassian.net" value="{{ edit_proj.jira_base_url if edit_proj else '' }}">
+          <label>Jira Token for Project (Encrypted)</label>
+          <input type="password" name="jira_token" placeholder="Paste Jira API token" autocomplete="off">
         </div>
         <div class="filter-group" style="margin-bottom:10px;">
-          <label>Jira Bot Email</label>
-          <input type="text" name="jira_email" placeholder="bot@example.com" value="{{ edit_proj.jira_email if edit_proj else '' }}">
-        </div>
-        <div class="filter-group" style="margin-bottom:10px;">
-          <label>Jira Bot Account ID</label>
-          <input type="text" name="bot_account_id" placeholder="557058:..." value="{{ edit_proj.bot_account_id if edit_proj else '' }}">
-        </div>
-        <div class="filter-group" style="margin-bottom:10px;">
-          <label>Jira API Token (Encrypted)</label>
-          <input type="password" name="jira_token" placeholder="Paste Jira token" autocomplete="off">
-        </div>
-
-        <h3>3. Project LLM API Keys (Encrypted, Optional)</h3>
-        <div class="filter-group" style="margin-bottom:10px;">
-          <label>Groq API Key</label>
-          <input type="password" name="llm_GROQ_API_KEY" placeholder="gsk_..." autocomplete="off">
-        </div>
-        <div class="filter-group" style="margin-bottom:10px;">
-          <label>Cloudflare Account ID</label>
-          <input type="text" name="llm_CLOUDFLARE_ACCOUNT_ID" placeholder="optional">
-        </div>
-        <div class="filter-group" style="margin-bottom:10px;">
-          <label>Cloudflare API Token</label>
-          <input type="password" name="llm_CLOUDFLARE_API_TOKEN" placeholder="optional" autocomplete="off">
-        </div>
-
-        <h3>4. Webhook &amp; URL Configuration (Optional)</h3>
-        <div class="filter-group" style="margin-bottom:10px;">
-          <label>Outgoing Notification Webhook URL (Slack/Discord/HTTP)</label>
+          <label>GitHub / Notification Hook URL</label>
           <input type="url" name="webhook_url" placeholder="https://hooks.slack.com/services/..." value="{{ edit_proj.webhook_url if edit_proj else '' }}">
         </div>
         <div class="filter-group" style="margin-bottom:10px;">
-          <label>Webhook Secret (HMAC-SHA256, Encrypted)</label>
-          <input type="password" name="webhook_secret" placeholder="Shared secret for incoming/outgoing hooks" autocomplete="off">
+          <label>Jira &amp; GitHub Hook Secret (HMAC-SHA256, Encrypted)</label>
+          <input type="password" name="webhook_secret" placeholder="Shared secret for /hooks/jira/<project>" autocomplete="off">
         </div>
       </div>
     </div>
 
-    <h3>5. LLM Role Assignment (Planner, Developer, Reviewer, Analyzer, Helper)</h3>
-    <div class="table-wrap" style="margin-bottom:14px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; margin-bottom:10px;">
+      <h3 style="margin:0;">3. LLM Keys, Models &amp; Roles</h3>
+      <button type="button" class="btn btn-secondary" onclick="addLlmRow()">+ Add LLM Key / Role</button>
+    </div>
+
+    <div class="table-wrap" style="margin-bottom:16px;">
       <table>
-        <thead><tr><th>Role</th><th>Provider</th><th>Model</th></tr></thead>
-        <tbody>
-          {% for rkey, rlabel in role_names %}
-          <tr>
-            <td><strong>{{ rlabel }}</strong></td>
-            <td>
-              <select name="role_{{ rkey }}_provider" style="padding:7px; border-radius:8px; background:var(--surface-2); color:var(--text); border:1px solid var(--border);">
-                <option value="">(Use roles.yaml default)</option>
-                {% for pname in provider_models.keys() %}
-                <option value="{{ pname }}">{{ pname }}</option>
-                {% endfor %}
-              </select>
-            </td>
-            <td>
-              <input type="text" name="role_{{ rkey }}_model" list="models_datalist" placeholder="e.g. openai/gpt-oss-120b" style="width:100%; padding:7px; border-radius:8px; background:var(--surface-2); color:var(--text); border:1px solid var(--border);">
-            </td>
-          </tr>
-          {% endfor %}
+        <thead><tr><th>Role</th><th>Provider</th><th>Model</th><th>LLM API Key (Encrypted)</th><th></th></tr></thead>
+        <tbody id="llmRowsBody">
+          {% if edit_proj and edit_proj.roles_cfg %}
+            {% for rkey, rdata in edit_proj.roles_cfg.items() %}
+            <tr class="llm-row">
+              <td>
+                <select name="role_row_role[]" style="padding:7px; border-radius:8px; background:var(--surface-2); color:var(--text); border:1px solid var(--border);">
+                  {% for rk, rl in role_names %}
+                  <option value="{{ rk }}" {% if rkey == rk %}selected{% endif %}>{{ rl }}</option>
+                  {% endfor %}
+                </select>
+              </td>
+              <td>
+                <select name="role_row_provider[]" style="padding:7px; border-radius:8px; background:var(--surface-2); color:var(--text); border:1px solid var(--border);">
+                  {% for pname in provider_models.keys() %}
+                  <option value="{{ pname }}" {% if rdata.provider == pname %}selected{% endif %}>{{ pname }}</option>
+                  {% endfor %}
+                </select>
+              </td>
+              <td><input type="text" name="role_row_model[]" list="models_datalist" value="{{ rdata.model }}" style="width:100%; padding:7px; border-radius:8px; background:var(--surface-2); color:var(--text); border:1px solid var(--border);"></td>
+              <td><input type="password" name="role_row_api_key[]" placeholder="Leave blank to keep current" autocomplete="off" style="width:100%; padding:7px; border-radius:8px; background:var(--surface-2); color:var(--text); border:1px solid var(--border);"></td>
+              <td><button type="button" class="btn btn-secondary" onclick="this.closest('tr').remove()">Remove</button></td>
+            </tr>
+            {% endfor %}
+          {% else %}
+            <tr class="llm-row">
+              <td>
+                <select name="role_row_role[]" style="padding:7px; border-radius:8px; background:var(--surface-2); color:var(--text); border:1px solid var(--border);">
+                  {% for rk, rl in role_names %}<option value="{{ rk }}">{{ rl }}</option>{% endfor %}
+                </select>
+              </td>
+              <td>
+                <select name="role_row_provider[]" style="padding:7px; border-radius:8px; background:var(--surface-2); color:var(--text); border:1px solid var(--border);">
+                  {% for pname in provider_models.keys() %}<option value="{{ pname }}">{{ pname }}</option>{% endfor %}
+                </select>
+              </td>
+              <td><input type="text" name="role_row_model[]" list="models_datalist" placeholder="e.g. openai/gpt-oss-120b" style="width:100%; padding:7px; border-radius:8px; background:var(--surface-2); color:var(--text); border:1px solid var(--border);"></td>
+              <td><input type="password" name="role_row_api_key[]" placeholder="gsk_... or provider key" autocomplete="off" style="width:100%; padding:7px; border-radius:8px; background:var(--surface-2); color:var(--text); border:1px solid var(--border);"></td>
+              <td><button type="button" class="btn btn-secondary" onclick="this.closest('tr').remove()">Remove</button></td>
+            </tr>
+          {% endif %}
         </tbody>
       </table>
       <datalist id="models_datalist">
@@ -171,4 +159,16 @@
     <button type="submit" class="btn" {% if not can_write %}disabled{% endif %}>Save Project</button>
   </form>
 </div>
+{% endblock %}
+{% block scripts %}
+<script>
+  function addLlmRow() {
+    const tbody = document.getElementById("llmRowsBody");
+    const first = tbody.querySelector(".llm-row");
+    if (!first) return;
+    const clone = first.cloneNode(true);
+    clone.querySelectorAll("input").forEach(function (inp) { inp.value = ""; });
+    tbody.appendChild(clone);
+  }
+</script>
 {% endblock %}

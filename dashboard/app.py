@@ -108,6 +108,15 @@ def create_app(
         ("GIT_AUTHOR_NAME", "Git Commit Author Name", False, "bug-fixer-bot"),
         ("GIT_AUTHOR_EMAIL", "Git Commit Author Email", False, "bot@example.com"),
         ("JIRA_BASE_URL_PUBLIC", "Dashboard Jira Browse Base URL", False, "https://your-org.atlassian.net"),
+        ("DEFAULT_INSTALL_COMMAND", "Default Install Command", False, "pip install -r requirements.txt"),
+        ("DEFAULT_TEST_COMMAND", "Default Test Command", False, "pytest -q"),
+        (
+            "DEFAULT_PROTECTED_PATHS",
+            "Default Protected Paths (comma-separated)",
+            False,
+            ".github/workflows/, .env, auth/",
+        ),
+        ("DEFAULT_ALLOWED_PATHS", "Default Allowed Paths (comma-separated)", False, "src/, app/, tests/"),
     ]
     jira_public_url = os.getenv("JIRA_BASE_URL_PUBLIC", "").rstrip("/")
     providers_yaml = base_dir.parent / "providers.yaml"
@@ -379,7 +388,7 @@ def create_app(
             "settings.html",
             active_page="settings",
             filters=_extract_filters(),
-            filter_options=get_filter_options(ro_db),
+            filter_options={"applications": [], "statuses": [], "models": [], "providers": []},
             fields=rendered_fields,
             can_write=s_store.can_write(),
         )
@@ -415,8 +424,8 @@ def create_app(
                 return redirect(url_for("projects"))
 
             base_branch = request.form.get("base_branch", "develop").strip() or "develop"
-            install_cmd = request.form.get("install_command", "pip install -r requirements.txt").strip()
-            test_cmd = request.form.get("test_command", "pytest -q").strip()
+            install_cmd = request.form.get("install_command", "").strip()
+            test_cmd = request.form.get("test_command", "").strip()
             protected_paths = [
                 p.strip() for p in request.form.get("protected_paths", "").split(",") if p.strip()
             ]
@@ -437,6 +446,37 @@ def create_app(
             existing_rows = ro_db.query("SELECT * FROM projects WHERE name = ?", [name])
             existing = existing_rows[0] if existing_rows else {}
 
+            llm_keys: dict[str, str] = {}
+            if existing.get("llm_api_keys_enc") and str(existing["llm_api_keys_enc"]) != "{}":
+                try:
+                    llm_keys = json.loads(decrypt_value(str(existing["llm_api_keys_enc"]), enc_secret))
+                except Exception:
+                    llm_keys = {}
+            for kname in ("GROQ_API_KEY", "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_API_TOKEN"):
+                val = request.form.get(f"llm_{kname}", "").strip()
+                if val:
+                    llm_keys[kname] = val
+
+            # Dynamic "+ Add" LLM role/key rows
+            dyn_roles = request.form.getlist("role_row_role[]")
+            dyn_provs = request.form.getlist("role_row_provider[]")
+            dyn_models = request.form.getlist("role_row_model[]")
+            dyn_keys = request.form.getlist("role_row_api_key[]")
+            for r_val, p_val, m_val, k_val in zip(dyn_roles, dyn_provs, dyn_models, dyn_keys):
+                r_val = r_val.strip()
+                p_val = p_val.strip()
+                m_val = m_val.strip()
+                k_val = k_val.strip()
+                if r_val and p_val and m_val:
+                    roles_cfg[r_val] = {"provider": p_val, "model": m_val}
+                if k_val and p_val:
+                    if p_val == "groq":
+                        llm_keys["GROQ_API_KEY"] = k_val
+                    elif p_val == "cloudflare_workers_ai":
+                        llm_keys["CLOUDFLARE_API_TOKEN"] = k_val
+                    else:
+                        llm_keys[f"{p_val.upper()}_API_KEY"] = k_val
+
             gh_tok = request.form.get("gh_token", "").strip()
             gh_tok_enc = encrypt_value(gh_tok, enc_secret) if gh_tok else existing.get("gh_token_enc")
 
@@ -451,16 +491,6 @@ def create_app(
                 else existing.get("webhook_secret_enc")
             )
 
-            llm_keys: dict[str, str] = {}
-            if existing.get("llm_api_keys_enc") and str(existing["llm_api_keys_enc"]) != "{}":
-                try:
-                    llm_keys = json.loads(decrypt_value(str(existing["llm_api_keys_enc"]), enc_secret))
-                except Exception:
-                    llm_keys = {}
-            for kname in ("GROQ_API_KEY", "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_API_TOKEN"):
-                val = request.form.get(f"llm_{kname}", "").strip()
-                if val:
-                    llm_keys[kname] = val
             llm_keys_enc = encrypt_value(json.dumps(llm_keys), enc_secret) if llm_keys else "{}"
 
             now_iso = utc_now_iso()
@@ -539,7 +569,7 @@ def create_app(
             "projects.html",
             active_page="projects",
             filters=_extract_filters(),
-            filter_options=get_filter_options(ro_db),
+            filter_options={"applications": [], "statuses": [], "models": [], "providers": []},
             projects=projects_list,
             edit_proj=edit_proj,
             role_names=role_names,

@@ -68,3 +68,11 @@
 - **actual_minutes**: 10
 - **approx_tokens**: 12000
 - **verified**: ruff 0 errors, pytest 29/29 passed (`tests/test_hooks.py` + all stages).
+
+## T-stage9-perf-ui: Separate /projects & /settings, Dynamic + LLM Rows, and Turso Batch Performance
+- **status**: done
+- **mvp**: Enhancement (Post-Stage 5)
+- **est_minutes**: 30
+- **actual_minutes**: 14
+- **approx_tokens**: 18000
+- **verified**: ruff 0 errors, pytest 29/29 passed, Turso batch pipeline + keep-alive pool enabled, report.html refreshed.

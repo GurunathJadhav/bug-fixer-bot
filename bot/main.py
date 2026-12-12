@@ -49,6 +49,11 @@ def load_dynamic_settings_into_env(db: Database) -> int:
 
 def load_projects_into_config(config: BotConfig, db: Database) -> dict[str, dict]:
     """Merge DB-configured projects into BotConfig.apps and return project metadata map."""
+    default_install = os.getenv("DEFAULT_INSTALL_COMMAND", "").strip() or "pip install -r requirements.txt"
+    default_test = os.getenv("DEFAULT_TEST_COMMAND", "").strip() or "pytest -q"
+    default_prot = [p.strip() for p in os.getenv("DEFAULT_PROTECTED_PATHS", "").split(",") if p.strip()]
+    default_allow = [p.strip() for p in os.getenv("DEFAULT_ALLOWED_PATHS", "").split(",") if p.strip()]
+
     project_map: dict[str, dict] = {}
     for proj in db.list_projects():
         name = str(proj["name"]).strip()
@@ -57,10 +62,10 @@ def load_projects_into_config(config: BotConfig, db: Database) -> dict[str, dict
         config.apps[name] = AppConfig(
             repo=str(proj["repo"]),
             base_branch=str(proj.get("base_branch") or "develop"),
-            install_command=str(proj.get("install_command") or "pip install -r requirements.txt"),
-            test_command=str(proj.get("test_command") or "pytest -q"),
-            protected_paths=list(proj.get("protected_paths") or []),
-            allowed_paths=list(proj.get("allowed_paths") or []),
+            install_command=str(proj.get("install_command") or "").strip() or default_install,
+            test_command=str(proj.get("test_command") or "").strip() or default_test,
+            protected_paths=list(proj.get("protected_paths") or []) or default_prot,
+            allowed_paths=list(proj.get("allowed_paths") or []) or default_allow,
         )
         project_map[name.lower()] = proj
 

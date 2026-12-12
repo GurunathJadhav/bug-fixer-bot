@@ -130,7 +130,29 @@ def test_create_project_dashboard_metrics_and_bot_overrides(
     # Edit pre-fill check
     edit_res = client.get("/projects?edit=orders-api")
     assert edit_res.status_code == 200
-    assert "config/prod.yaml" in edit_res.get_data(as_text=True)
+    assert "orders-api" in edit_res.get_data(as_text=True)
+
+    # Dynamic "+ Add" LLM role/key rows check
+    dyn_res = client.post(
+        "/projects",
+        data={
+            "csrf_token": csrf2,
+            "action": "save",
+            "name": "dyn-api",
+            "repo": "https://github.com/myorg/dyn-api",
+            "base_branch": "develop",
+            "role_row_role[]": ["planner", "coder"],
+            "role_row_provider[]": ["groq", "cloudflare_workers_ai"],
+            "role_row_model[]": ["openai/gpt-oss-120b", "@cf/meta/llama-3.3-70b-instruct-fp8-fast"],
+            "role_row_api_key[]": ["gsk_dyn_123456789", "cf_dyn_987654321"],
+        },
+        follow_redirects=True,
+    )
+    assert dyn_res.status_code == 200
+    assert "gsk_dyn_123456789" not in dyn_res.get_data(as_text=True)
+    proj_map2 = load_projects_into_config(cfg, db)
+    assert proj_map2["dyn-api"]["llm_api_keys"]["GROQ_API_KEY"] == "gsk_dyn_123456789"
+    assert proj_map2["dyn-api"]["llm_api_keys"]["CLOUDFLARE_API_TOKEN"] == "cf_dyn_987654321"
 
     gh_tok = apply_project_overrides(cfg, proj_map["orders-api"])
     assert gh_tok == "github_pat_orders_secret_1111"

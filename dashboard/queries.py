@@ -79,28 +79,39 @@ def _build_llm_where(f: GlobalFilters, alias: str = "c") -> tuple[str, list[Any]
 
 
 def get_filter_options(db: ReadOnlyDB) -> dict[str, list[str]]:
-    ticket_apps = {r["application"] for r in db.query("SELECT DISTINCT application FROM tickets")}
-    try:
-        proj_apps = {r["name"] for r in db.query("SELECT name FROM projects")}
-    except Exception:
-        proj_apps = set()
+    res = db.query_batch(
+        [
+            ("SELECT DISTINCT application FROM tickets", []),
+            ("SELECT DISTINCT name FROM projects", []),
+            ("SELECT DISTINCT status FROM tickets ORDER BY status", []),
+            ("SELECT DISTINCT model FROM llm_calls ORDER BY model", []),
+            ("SELECT DISTINCT provider FROM llm_calls ORDER BY provider", []),
+        ]
+    )
+    ticket_apps = {r["application"] for r in res[0]} if len(res) > 0 else set()
+    proj_apps = {r["name"] for r in res[1]} if len(res) > 1 else set()
     apps = sorted(ticket_apps | proj_apps)
-    statuses = [r["status"] for r in db.query("SELECT DISTINCT status FROM tickets ORDER BY status")]
-    models = [r["model"] for r in db.query("SELECT DISTINCT model FROM llm_calls ORDER BY model")]
-    providers = [r["provider"] for r in db.query("SELECT DISTINCT provider FROM llm_calls ORDER BY provider")]
+    statuses = [r["status"] for r in res[2]] if len(res) > 2 else []
+    models = [r["model"] for r in res[3]] if len(res) > 3 else []
+    providers = [r["provider"] for r in res[4]] if len(res) > 4 else []
     return {"applications": apps, "statuses": statuses, "models": models, "providers": providers}
 
 
 def get_projects_summary(db: ReadOnlyDB) -> list[dict[str, Any]]:
     try:
-        projects = db.query("SELECT * FROM projects ORDER BY name ASC")
+        res = db.query_batch(
+            [
+                ("SELECT * FROM projects ORDER BY name ASC", []),
+                ("SELECT jira_key, application, status FROM tickets", []),
+                ("SELECT ticket_key, pr_url, pr_state FROM fixes", []),
+                ("SELECT run_id, ticket_key FROM runs WHERE ticket_key IS NOT NULL", []),
+                ("SELECT run_id, input_tokens, output_tokens FROM llm_calls", []),
+            ]
+        )
     except Exception:
         return []
 
-    tickets = db.query("SELECT jira_key, application, status FROM tickets")
-    fixes = db.query("SELECT ticket_key, pr_url, pr_state FROM fixes")
-    runs = db.query("SELECT run_id, ticket_key FROM runs WHERE ticket_key IS NOT NULL")
-    calls = db.query("SELECT run_id, input_tokens, output_tokens FROM llm_calls")
+    projects, tickets, fixes, runs, calls = res[0], res[1], res[2], res[3], res[4]
 
     fix_by_key = {fx["ticket_key"]: fx for fx in fixes}
     run_to_key = {r["run_id"]: r["ticket_key"] for r in runs}
@@ -146,8 +157,19 @@ def get_projects_summary(db: ReadOnlyDB) -> list[dict[str, Any]]:
 
 def get_overview_data(db: ReadOnlyDB, f: GlobalFilters) -> dict[str, Any]:
     where, params = _build_ticket_where(f, "t")
-    tickets = db.query(f"SELECT * FROM tickets t WHERE {where} ORDER BY t.received_at DESC", params)
-    fixes = db.query("SELECT * FROM fixes")
+    today_str = datetime.now(UTC).strftime("%Y-%m-%d")
+    res = db.query_batch(
+        [
+            (f"SELECT * FROM tickets t WHERE {where} ORDER BY t.received_at DESC", params),
+            ("SELECT * FROM fixes", []),
+            (
+                "SELECT COALESCE(SUM(input_tokens + output_tokens), 0) AS total "
+                "FROM llm_calls WHERE substr(created_at, 1, 10) = ?",
+                [today_str],
+            ),
+        ]
+    )
+    tickets, fixes, tok_rows = res[0], res[1], res[2]
     fix_by_key = {fx["ticket_key"]: fx for fx in fixes}
 
     received = len(tickets)
@@ -160,13 +182,6 @@ def get_overview_data(db: ReadOnlyDB, f: GlobalFilters) -> dict[str, Any]:
     success_cnt = sum(1 for t in tickets if t.get("status") in {"pr_opened", "dry_run_fixed", "merged"})
     success_rate = round((success_cnt / received) * 100, 1) if received else 0.0
     queue_size = sum(1 for t in tickets if t.get("status") in {"processing", "queued", "to_do"})
-
-    today_str = datetime.now(UTC).strftime("%Y-%m-%d")
-    tok_rows = db.query(
-        "SELECT COALESCE(SUM(input_tokens + output_tokens), 0) AS total "
-        "FROM llm_calls WHERE substr(created_at, 1, 10) = ?",
-        [today_str],
-    )
     tokens_today = int(tok_rows[0]["total"]) if tok_rows else 0
 
     durations_min: list[float] = []
@@ -208,10 +223,14 @@ def get_overview_data(db: ReadOnlyDB, f: GlobalFilters) -> dict[str, Any]:
 
 def get_tickets_data(db: ReadOnlyDB, f: GlobalFilters) -> dict[str, Any]:
     where, params = _build_ticket_where(f, "t")
-    rows = db.query(f"SELECT * FROM tickets t WHERE {where} ORDER BY t.received_at DESC", params)
-
-    steps_rows = db.query("SELECT DISTINCT run_id, name, status FROM steps")
-    runs_rows = db.query("SELECT run_id, ticket_key FROM runs WHERE ticket_key IS NOT NULL")
+    res = db.query_batch(
+        [
+            (f"SELECT * FROM tickets t WHERE {where} ORDER BY t.received_at DESC", params),
+            ("SELECT DISTINCT run_id, name, status FROM steps", []),
+            ("SELECT run_id, ticket_key FROM runs WHERE ticket_key IS NOT NULL", []),
+        ]
+    )
+    rows, steps_rows, runs_rows = res[0], res[1], res[2]
     run_to_ticket = {r["run_id"]: r["ticket_key"] for r in runs_rows}
     step_map: dict[str, set[str]] = {}
     for s in steps_rows:
