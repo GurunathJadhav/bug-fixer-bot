@@ -189,7 +189,7 @@
         </div>
       </div>
       <div class="actions">
-        <span class="meta-time">Updated 2026-12-12 18:04:10 UTC</span>
+        <span class="meta-time">Updated 2026-12-12 18:06:21 UTC</span>
         <button class="btn" id="themeBtn" type="button">Toggle Light/Dark</button>
       </div>
     </header>
@@ -198,28 +198,28 @@
     <section class="kpi-grid" aria-label="Key project metrics">
       <div class="kpi">
         <div class="kpi-label">Completion</div>
-        <div class="kpi-value">0%</div>
-        <div class="kpi-sub">0 of 0 tickets done · 0/0 stories</div>
+        <div class="kpi-value">100%</div>
+        <div class="kpi-sub">9 of 9 tickets done · 9/9 stories</div>
       </div>
       <div class="kpi">
         <div class="kpi-label">MVPs & Requirements</div>
-        <div class="kpi-value">0 / 0 MVPs</div>
-        <div class="kpi-sub">0 requirements · 0 ADRs logged</div>
+        <div class="kpi-value">1 / 1 MVPs</div>
+        <div class="kpi-sub">9 requirements · 0 ADRs logged</div>
       </div>
       <div class="kpi">
         <div class="kpi-label">Timings (Est vs Actual)</div>
-        <div class="kpi-value">0m</div>
-        <div class="kpi-sub">Est total: 0m · No completed est yet</div>
+        <div class="kpi-value">2h 9m</div>
+        <div class="kpi-sub">Est total: 6h 45m · 4h 36m ahead</div>
       </div>
       <div class="kpi">
         <div class="kpi-label">Token Consumption (Approx)</div>
-        <div class="kpi-value">0</div>
-        <div class="kpi-sub">Budget: 0 · ~0/done ticket</div>
+        <div class="kpi-value">160.0k</div>
+        <div class="kpi-sub">Budget: 0 · ~17.8k/done ticket</div>
       </div>
       <div class="kpi">
         <div class="kpi-label">Quality & Verification</div>
-        <div class="kpi-value">100%</div>
-        <div class="kpi-sub">0 pass / 0 fail · 0 rework events</div>
+        <div class="kpi-value">0%</div>
+        <div class="kpi-sub">0 pass / 0 fail · NaN rework events</div>
       </div>
       <div class="kpi">
         <div class="kpi-label">Risks & Blockers</div>
@@ -233,20 +233,20 @@
       <article class="card">
         <div class="card-head">
           <h2 class="card-title">Tickets & User Stories by Status</h2>
-          <span class="card-note">0 total items</span>
+          <span class="card-note">9 total items</span>
         </div>
         <div class="donut-wrap">
           
-      <svg viewBox="0 0 200 200" class="donut-svg" role="img" aria-label="Empty chart">
-        <circle cx="100" cy="100" r="61" fill="none" stroke="var(--border)" stroke-width="26" opacity="0.5"/>
-        <text x="100" y="98" text-anchor="middle" class="donut-center-val">0%</text>
-        <text x="100" y="116" text-anchor="middle" class="donut-center-lbl">No data yet</text>
-      </svg>
+    <svg viewBox="0 0 200 200" class="donut-svg" role="img" aria-label="Complete">
+      <circle cx="100" cy="100" r="61" fill="none" stroke="#10b981" stroke-width="26" data-tip="Done: 9 (100%)" class="chart-hover"/>
+      <text x="100" y="98" text-anchor="middle" class="donut-center-val">100%</text>
+      <text x="100" y="116" text-anchor="middle" class="donut-center-lbl">Complete</text>
+    </svg>
           <div class="legend">
             
               <div class="legend-row">
                 <span class="legend-left"><span class="dot" style="background:#10b981"></span>Done</span>
-                <strong>0</strong>
+                <strong>9</strong>
               </div>
               <div class="legend-row">
                 <span class="legend-left"><span class="dot" style="background:#6366f1"></span>In Progress</span>
@@ -267,17 +267,24 @@
       <article class="card">
         <div class="card-head">
           <h2 class="card-title">MVP Waves & Scope Distribution</h2>
-          <span class="card-note">0 wave(s)</span>
+          <span class="card-note">1 wave(s)</span>
         </div>
         <div class="donut-wrap">
           
-      <svg viewBox="0 0 200 200" class="donut-svg" role="img" aria-label="Empty chart">
-        <circle cx="100" cy="100" r="61" fill="none" stroke="var(--border)" stroke-width="26" opacity="0.5"/>
-        <text x="100" y="98" text-anchor="middle" class="donut-center-val">0%</text>
-        <text x="100" y="116" text-anchor="middle" class="donut-center-lbl">No data yet</text>
-      </svg>
+    <svg viewBox="0 0 200 200" class="donut-svg" role="img" aria-label="MVPs Done">
+      <circle cx="100" cy="100" r="61" fill="none" stroke="#6366f1" stroke-width="26" data-tip="MVP 1 · Core: 9 (100%)" class="chart-hover"/>
+      <text x="100" y="98" text-anchor="middle" class="donut-center-val">1/1</text>
+      <text x="100" y="116" text-anchor="middle" class="donut-center-lbl">MVPs Done</text>
+    </svg>
           <div class="legend">
-            <div class="card-note">No tickets mapped to MVPs yet.</div>
+            
+                <div class="prog-item">
+                  <div class="prog-top">
+                    <span><span class="dot" style="display:inline-block;margin-right:6px;background:#6366f1"></span>MVP 1 · Core</span>
+                    <strong>9/9 (100%)</strong>
+                  </div>
+                  <div class="prog-track"><div class="prog-fill" style="width:100%;background:#6366f1"></div></div>
+                </div>
           </div>
         </div>
       </article>
@@ -293,7 +300,74 @@
             <span><span class="dot" style="background:#10b981"></span>Actual</span>
           </div>
         </div>
-        <div class="chart-empty">No ticket data recorded yet. Create tickets with <code>/af-ticket</code> to populate charts.</div>
+        
+    <svg viewBox="0 0 640 230" class="bar-svg" role="img" aria-label="Estimated vs Actual">
+      
+      <line x1="48" y1="182.0" x2="624" y2="182.0" stroke="var(--border)" stroke-dasharray="none" opacity="0.9"/>
+      <text x="40" y="186.0" text-anchor="end" class="axis-lbl">0m</text>
+    
+
+      <line x1="48" y1="141.0" x2="624" y2="141.0" stroke="var(--border)" stroke-dasharray="3 4" opacity="0.55"/>
+      <text x="40" y="145.0" text-anchor="end" class="axis-lbl">13m</text>
+    
+
+      <line x1="48" y1="100.0" x2="624" y2="100.0" stroke="var(--border)" stroke-dasharray="3 4" opacity="0.55"/>
+      <text x="40" y="104.0" text-anchor="end" class="axis-lbl">26m</text>
+    
+
+      <line x1="48" y1="59.0" x2="624" y2="59.0" stroke="var(--border)" stroke-dasharray="3 4" opacity="0.55"/>
+      <text x="40" y="63.0" text-anchor="end" class="axis-lbl">39m</text>
+    
+
+      <line x1="48" y1="18.0" x2="624" y2="18.0" stroke="var(--border)" stroke-dasharray="3 4" opacity="0.55"/>
+      <text x="40" y="22.0" text-anchor="end" class="axis-lbl">52m</text>
+    
+      
+      <rect x="56.0" y="40.1" width="22.0" height="141.9" rx="3" fill="#94a3b8" class="chart-hover" data-tip="T-stage1 (Stage 1 — Skeleton, Configs, DB Logging, Healthcheck, Jira Intake &amp; Analyzer) · Estimated: 45m"/>
+      <rect x="82.0" y="134.7" width="22.0" height="47.3" rx="3" fill="#10b981" class="chart-hover" data-tip="T-stage1 (Stage 1 — Skeleton, Configs, DB Logging, Healthcheck, Jira Intake &amp; Analyzer) · Actual: 15m"/>
+      <text x="80.0" y="206" text-anchor="middle" class="axis-lbl">T-stage1</text>
+    
+
+      <rect x="120.0" y="40.1" width="22.0" height="141.9" rx="3" fill="#94a3b8" class="chart-hover" data-tip="T-stage2 (Stage 2 — Clone, Helper File Selection, Planner, Coder, Test Run &amp; Reviewer) · Estimated: 45m"/>
+      <rect x="146.0" y="125.2" width="22.0" height="56.8" rx="3" fill="#10b981" class="chart-hover" data-tip="T-stage2 (Stage 2 — Clone, Helper File Selection, Planner, Coder, Test Run &amp; Reviewer) · Actual: 18m"/>
+      <text x="144.0" y="206" text-anchor="middle" class="axis-lbl">T-stage2</text>
+    
+
+      <rect x="184.0" y="40.1" width="22.0" height="141.9" rx="3" fill="#94a3b8" class="chart-hover" data-tip="T-stage3 (Stage 3 — Branch from Develop, Push, PR Creation, Jira Link-Back &amp; PR Sync) · Estimated: 45m"/>
+      <rect x="210.0" y="144.2" width="22.0" height="37.8" rx="3" fill="#10b981" class="chart-hover" data-tip="T-stage3 (Stage 3 — Branch from Develop, Push, PR Creation, Jira Link-Back &amp; PR Sync) · Actual: 12m"/>
+      <text x="208.0" y="206" text-anchor="middle" class="axis-lbl">T-stage3</text>
+    
+
+      <rect x="248.0" y="40.1" width="22.0" height="141.9" rx="3" fill="#94a3b8" class="chart-hover" data-tip="T-stage4 (Stage 4 — Secure Web Dashboard (/dashboard on Vercel)) · Estimated: 45m"/>
+      <rect x="274.0" y="118.9" width="22.0" height="63.1" rx="3" fill="#10b981" class="chart-hover" data-tip="T-stage4 (Stage 4 — Secure Web Dashboard (/dashboard on Vercel)) · Actual: 20m"/>
+      <text x="272.0" y="206" text-anchor="middle" class="axis-lbl">T-stage4</text>
+    
+
+      <rect x="312.0" y="40.1" width="22.0" height="141.9" rx="3" fill="#94a3b8" class="chart-hover" data-tip="T-stage5 (Stage 5 — Fallbacks, Rate-Limiter Tuning, Run Reports, Seed Script &amp; README) · Estimated: 45m"/>
+      <rect x="338.0" y="137.8" width="22.0" height="44.2" rx="3" fill="#10b981" class="chart-hover" data-tip="T-stage5 (Stage 5 — Fallbacks, Rate-Limiter Tuning, Run Reports, Seed Script &amp; README) · Actual: 14m"/>
+      <text x="336.0" y="206" text-anchor="middle" class="axis-lbl">T-stage5</text>
+    
+
+      <rect x="376.0" y="40.1" width="22.0" height="141.9" rx="3" fill="#94a3b8" class="chart-hover" data-tip="T-stage6 (Dynamic Token &amp; Settings Management in Dashboard + Encrypted DB Storage) · Estimated: 45m"/>
+      <rect x="402.0" y="144.2" width="22.0" height="37.8" rx="3" fill="#10b981" class="chart-hover" data-tip="T-stage6 (Dynamic Token &amp; Settings Management in Dashboard + Encrypted DB Storage) · Actual: 12m"/>
+      <text x="400.0" y="206" text-anchor="middle" class="axis-lbl">T-stage6</text>
+    
+
+      <rect x="440.0" y="40.1" width="22.0" height="141.9" rx="3" fill="#94a3b8" class="chart-hover" data-tip="T-stage7 (Project-Based Configuration (Repo, GitHub Token, Jira, LLM Roles) &amp; Metrics) · Estimated: 45m"/>
+      <rect x="466.0" y="137.8" width="22.0" height="44.2" rx="3" fill="#10b981" class="chart-hover" data-tip="T-stage7 (Project-Based Configuration (Repo, GitHub Token, Jira, LLM Roles) &amp; Metrics) · Actual: 14m"/>
+      <text x="464.0" y="206" text-anchor="middle" class="axis-lbl">T-stage7</text>
+    
+
+      <rect x="504.0" y="40.1" width="22.0" height="141.9" rx="3" fill="#94a3b8" class="chart-hover" data-tip="T-stage8 (Per-Project Webhook URL &amp; Secret Configuration + Incoming/Outgoing Hooks) · Estimated: 45m"/>
+      <rect x="530.0" y="150.5" width="22.0" height="31.5" rx="3" fill="#10b981" class="chart-hover" data-tip="T-stage8 (Per-Project Webhook URL &amp; Secret Configuration + Incoming/Outgoing Hooks) · Actual: 10m"/>
+      <text x="528.0" y="206" text-anchor="middle" class="axis-lbl">T-stage8</text>
+    
+
+      <rect x="568.0" y="40.1" width="22.0" height="141.9" rx="3" fill="#94a3b8" class="chart-hover" data-tip="T-stage9 (Separate /projects &amp; /settings, + Add LLM Rows &amp; Turso Batch Performance) · Estimated: 45m"/>
+      <rect x="594.0" y="137.8" width="22.0" height="44.2" rx="3" fill="#10b981" class="chart-hover" data-tip="T-stage9 (Separate /projects &amp; /settings, + Add LLM Rows &amp; Turso Batch Performance) · Actual: 14m"/>
+      <text x="592.0" y="206" text-anchor="middle" class="axis-lbl">T-stage9</text>
+    
+    </svg>
       </article>
 
       <article class="card">
@@ -304,7 +378,74 @@
             <span><span class="dot" style="background:#f59e0b"></span>Used (approx)</span>
           </div>
         </div>
-        <div class="chart-empty">No ticket data recorded yet. Create tickets with <code>/af-ticket</code> to populate charts.</div>
+        
+    <svg viewBox="0 0 640 230" class="bar-svg" role="img" aria-label="Budget vs Approx Used">
+      
+      <line x1="48" y1="182.0" x2="624" y2="182.0" stroke="var(--border)" stroke-dasharray="none" opacity="0.9"/>
+      <text x="40" y="186.0" text-anchor="end" class="axis-lbl">0</text>
+    
+
+      <line x1="48" y1="141.0" x2="624" y2="141.0" stroke="var(--border)" stroke-dasharray="3 4" opacity="0.55"/>
+      <text x="40" y="145.0" text-anchor="end" class="axis-lbl">6.9k</text>
+    
+
+      <line x1="48" y1="100.0" x2="624" y2="100.0" stroke="var(--border)" stroke-dasharray="3 4" opacity="0.55"/>
+      <text x="40" y="104.0" text-anchor="end" class="axis-lbl">13.8k</text>
+    
+
+      <line x1="48" y1="59.0" x2="624" y2="59.0" stroke="var(--border)" stroke-dasharray="3 4" opacity="0.55"/>
+      <text x="40" y="63.0" text-anchor="end" class="axis-lbl">20.7k</text>
+    
+
+      <line x1="48" y1="18.0" x2="624" y2="18.0" stroke="var(--border)" stroke-dasharray="3 4" opacity="0.55"/>
+      <text x="40" y="22.0" text-anchor="end" class="axis-lbl">27.6k</text>
+    
+      
+      <rect x="56.0" y="182.0" width="22.0" height="1.0" rx="3" fill="#6366f1" class="chart-hover" data-tip="T-stage1 (Stage 1 — Skeleton, Configs, DB Logging, Healthcheck, Jira Intake &amp; Analyzer) · Budget: 0"/>
+      <rect x="82.0" y="75.0" width="22.0" height="107.0" rx="3" fill="#f59e0b" class="chart-hover" data-tip="T-stage1 (Stage 1 — Skeleton, Configs, DB Logging, Healthcheck, Jira Intake &amp; Analyzer) · Approx Used: 18.0k"/>
+      <text x="80.0" y="206" text-anchor="middle" class="axis-lbl">T-stage1</text>
+    
+
+      <rect x="120.0" y="182.0" width="22.0" height="1.0" rx="3" fill="#6366f1" class="chart-hover" data-tip="T-stage2 (Stage 2 — Clone, Helper File Selection, Planner, Coder, Test Run &amp; Reviewer) · Budget: 0"/>
+      <rect x="146.0" y="51.3" width="22.0" height="130.7" rx="3" fill="#f59e0b" class="chart-hover" data-tip="T-stage2 (Stage 2 — Clone, Helper File Selection, Planner, Coder, Test Run &amp; Reviewer) · Approx Used: 22.0k"/>
+      <text x="144.0" y="206" text-anchor="middle" class="axis-lbl">T-stage2</text>
+    
+
+      <rect x="184.0" y="182.0" width="22.0" height="1.0" rx="3" fill="#6366f1" class="chart-hover" data-tip="T-stage3 (Stage 3 — Branch from Develop, Push, PR Creation, Jira Link-Back &amp; PR Sync) · Budget: 0"/>
+      <rect x="210.0" y="86.9" width="22.0" height="95.1" rx="3" fill="#f59e0b" class="chart-hover" data-tip="T-stage3 (Stage 3 — Branch from Develop, Push, PR Creation, Jira Link-Back &amp; PR Sync) · Approx Used: 16.0k"/>
+      <text x="208.0" y="206" text-anchor="middle" class="axis-lbl">T-stage3</text>
+    
+
+      <rect x="248.0" y="182.0" width="22.0" height="1.0" rx="3" fill="#6366f1" class="chart-hover" data-tip="T-stage4 (Stage 4 — Secure Web Dashboard (/dashboard on Vercel)) · Budget: 0"/>
+      <rect x="274.0" y="39.4" width="22.0" height="142.6" rx="3" fill="#f59e0b" class="chart-hover" data-tip="T-stage4 (Stage 4 — Secure Web Dashboard (/dashboard on Vercel)) · Approx Used: 24.0k"/>
+      <text x="272.0" y="206" text-anchor="middle" class="axis-lbl">T-stage4</text>
+    
+
+      <rect x="312.0" y="182.0" width="22.0" height="1.0" rx="3" fill="#6366f1" class="chart-hover" data-tip="T-stage5 (Stage 5 — Fallbacks, Rate-Limiter Tuning, Run Reports, Seed Script &amp; README) · Budget: 0"/>
+      <rect x="338.0" y="75.0" width="22.0" height="107.0" rx="3" fill="#f59e0b" class="chart-hover" data-tip="T-stage5 (Stage 5 — Fallbacks, Rate-Limiter Tuning, Run Reports, Seed Script &amp; README) · Approx Used: 18.0k"/>
+      <text x="336.0" y="206" text-anchor="middle" class="axis-lbl">T-stage5</text>
+    
+
+      <rect x="376.0" y="182.0" width="22.0" height="1.0" rx="3" fill="#6366f1" class="chart-hover" data-tip="T-stage6 (Dynamic Token &amp; Settings Management in Dashboard + Encrypted DB Storage) · Budget: 0"/>
+      <rect x="402.0" y="92.9" width="22.0" height="89.1" rx="3" fill="#f59e0b" class="chart-hover" data-tip="T-stage6 (Dynamic Token &amp; Settings Management in Dashboard + Encrypted DB Storage) · Approx Used: 15.0k"/>
+      <text x="400.0" y="206" text-anchor="middle" class="axis-lbl">T-stage6</text>
+    
+
+      <rect x="440.0" y="182.0" width="22.0" height="1.0" rx="3" fill="#6366f1" class="chart-hover" data-tip="T-stage7 (Project-Based Configuration (Repo, GitHub Token, Jira, LLM Roles) &amp; Metrics) · Budget: 0"/>
+      <rect x="466.0" y="81.0" width="22.0" height="101.0" rx="3" fill="#f59e0b" class="chart-hover" data-tip="T-stage7 (Project-Based Configuration (Repo, GitHub Token, Jira, LLM Roles) &amp; Metrics) · Approx Used: 17.0k"/>
+      <text x="464.0" y="206" text-anchor="middle" class="axis-lbl">T-stage7</text>
+    
+
+      <rect x="504.0" y="182.0" width="22.0" height="1.0" rx="3" fill="#6366f1" class="chart-hover" data-tip="T-stage8 (Per-Project Webhook URL &amp; Secret Configuration + Incoming/Outgoing Hooks) · Budget: 0"/>
+      <rect x="530.0" y="110.7" width="22.0" height="71.3" rx="3" fill="#f59e0b" class="chart-hover" data-tip="T-stage8 (Per-Project Webhook URL &amp; Secret Configuration + Incoming/Outgoing Hooks) · Approx Used: 12.0k"/>
+      <text x="528.0" y="206" text-anchor="middle" class="axis-lbl">T-stage8</text>
+    
+
+      <rect x="568.0" y="182.0" width="22.0" height="1.0" rx="3" fill="#6366f1" class="chart-hover" data-tip="T-stage9 (Separate /projects &amp; /settings, + Add LLM Rows &amp; Turso Batch Performance) · Budget: 0"/>
+      <rect x="594.0" y="75.0" width="22.0" height="107.0" rx="3" fill="#f59e0b" class="chart-hover" data-tip="T-stage9 (Separate /projects &amp; /settings, + Add LLM Rows &amp; Turso Batch Performance) · Approx Used: 18.0k"/>
+      <text x="592.0" y="206" text-anchor="middle" class="axis-lbl">T-stage9</text>
+    
+    </svg>
       </article>
     </section>
 
@@ -316,8 +457,8 @@
           <span class="card-note">1d active span</span>
         </div>
         <div class="progress-list">
-          <div class="prog-item"><div class="prog-top"><span>User Stories</span><strong>0 (0%)</strong></div><div class="prog-track"><div class="prog-fill" style="width:0%;background:#6366f1"></div></div></div><div class="prog-item"><div class="prog-top"><span>Tasks</span><strong>0 (0%)</strong></div><div class="prog-track"><div class="prog-fill" style="width:0%;background:#0ea5e9"></div></div></div><div class="prog-item"><div class="prog-top"><span>Bugs</span><strong>0 (0%)</strong></div><div class="prog-track"><div class="prog-fill" style="width:0%;background:#f43f5e"></div></div></div><div class="prog-item"><div class="prog-top"><span>Spikes / Changes</span><strong>0 (0%)</strong></div><div class="prog-track"><div class="prog-fill" style="width:0%;background:#f59e0b"></div></div></div>
-          <div class="card-note" style="margin-top:4px;">Sizes: <strong>S:</strong> 0 · <strong>M:</strong> 0 · <strong>L:</strong> 0 · Avg time/done: <strong>0m</strong></div>
+          <div class="prog-item"><div class="prog-top"><span>User Stories</span><strong>9 (100%)</strong></div><div class="prog-track"><div class="prog-fill" style="width:100%;background:#6366f1"></div></div></div><div class="prog-item"><div class="prog-top"><span>Tasks</span><strong>0 (0%)</strong></div><div class="prog-track"><div class="prog-fill" style="width:0%;background:#0ea5e9"></div></div></div><div class="prog-item"><div class="prog-top"><span>Bugs</span><strong>0 (0%)</strong></div><div class="prog-track"><div class="prog-fill" style="width:0%;background:#f43f5e"></div></div></div><div class="prog-item"><div class="prog-top"><span>Spikes / Changes</span><strong>0 (0%)</strong></div><div class="prog-track"><div class="prog-fill" style="width:0%;background:#f59e0b"></div></div></div>
+          <div class="card-note" style="margin-top:4px;">Sizes: <strong>S:</strong> 0 · <strong>M:</strong> 9 · <strong>L:</strong> 0 · Avg time/done: <strong>14m</strong></div>
         </div>
       </article>
 
@@ -328,12 +469,12 @@
         </div>
         <div class="progress-list">
           <div class="prog-item">
-            <div class="prog-top"><span>Done Tickets Verified (V-*)</span><strong>0/0</strong></div>
-            <div class="prog-track"><div class="prog-fill" style="width:100%;background:#10b981"></div></div>
+            <div class="prog-top"><span>Done Tickets Verified (V-*)</span><strong>0/9</strong></div>
+            <div class="prog-track"><div class="prog-fill" style="width:0%;background:#10b981"></div></div>
           </div>
           <div class="prog-item">
-            <div class="prog-top"><span>Done Tickets Reviewed (R-*)</span><strong>0/0</strong></div>
-            <div class="prog-track"><div class="prog-fill" style="width:100%;background:#0ea5e9"></div></div>
+            <div class="prog-top"><span>Done Tickets Reviewed (R-*)</span><strong>0/9</strong></div>
+            <div class="prog-track"><div class="prog-fill" style="width:0%;background:#0ea5e9"></div></div>
           </div>
           <div class="card-note">Open questions: <strong>0</strong> blocking / 0 total · Active blockers: <strong>0</strong></div>
         </div>
@@ -367,7 +508,7 @@
           </select>
           <select id="qMvp" class="select" aria-label="Filter by MVP">
             <option value="">All MVPs</option>
-            
+            <option value="MVP 1 · Core">MVP 1 · Core</option>
           </select>
         </div>
       </div>
@@ -388,7 +529,115 @@
             </tr>
           </thead>
           <tbody>
-            <tr><td colspan="10" style="text-align:center;color:var(--muted);padding:24px;">No tickets created yet. Run <code>/af-ticket</code> to add your first user story.</td></tr>
+            
+                <tr data-status="done" data-mvp="MVP 1 · Core" data-text="t-stage1 stage 1 — skeleton, configs, db logging, healthcheck, jira intake &amp; analyzer">
+                  <td><code>T-stage1</code></td>
+                  <td class="wrap">Stage 1 — Skeleton, Configs, DB Logging, Healthcheck, Jira Intake &amp; Analyzer</td>
+                  <td>MVP 1 · Core</td>
+                  <td>story</td>
+                  <td><span class="pill green">done</span></td>
+                  <td>M</td>
+                  <td>45m <span class="card-note">(size-baseline)</span></td>
+                  <td>15m</td>
+                  <td>18.0k / 0</td>
+                  <td>V· R·</td>
+                </tr>
+                <tr data-status="done" data-mvp="MVP 1 · Core" data-text="t-stage2 stage 2 — clone, helper file selection, planner, coder, test run &amp; reviewer">
+                  <td><code>T-stage2</code></td>
+                  <td class="wrap">Stage 2 — Clone, Helper File Selection, Planner, Coder, Test Run &amp; Reviewer</td>
+                  <td>MVP 1 · Core</td>
+                  <td>story</td>
+                  <td><span class="pill green">done</span></td>
+                  <td>M</td>
+                  <td>45m <span class="card-note">(size-baseline)</span></td>
+                  <td>18m</td>
+                  <td>22.0k / 0</td>
+                  <td>V· R·</td>
+                </tr>
+                <tr data-status="done" data-mvp="MVP 1 · Core" data-text="t-stage3 stage 3 — branch from develop, push, pr creation, jira link-back &amp; pr sync">
+                  <td><code>T-stage3</code></td>
+                  <td class="wrap">Stage 3 — Branch from Develop, Push, PR Creation, Jira Link-Back &amp; PR Sync</td>
+                  <td>MVP 1 · Core</td>
+                  <td>story</td>
+                  <td><span class="pill green">done</span></td>
+                  <td>M</td>
+                  <td>45m <span class="card-note">(size-baseline)</span></td>
+                  <td>12m</td>
+                  <td>16.0k / 0</td>
+                  <td>V· R·</td>
+                </tr>
+                <tr data-status="done" data-mvp="MVP 1 · Core" data-text="t-stage4 stage 4 — secure web dashboard (/dashboard on vercel)">
+                  <td><code>T-stage4</code></td>
+                  <td class="wrap">Stage 4 — Secure Web Dashboard (/dashboard on Vercel)</td>
+                  <td>MVP 1 · Core</td>
+                  <td>story</td>
+                  <td><span class="pill green">done</span></td>
+                  <td>M</td>
+                  <td>45m <span class="card-note">(size-baseline)</span></td>
+                  <td>20m</td>
+                  <td>24.0k / 0</td>
+                  <td>V· R·</td>
+                </tr>
+                <tr data-status="done" data-mvp="MVP 1 · Core" data-text="t-stage5 stage 5 — fallbacks, rate-limiter tuning, run reports, seed script &amp; readme">
+                  <td><code>T-stage5</code></td>
+                  <td class="wrap">Stage 5 — Fallbacks, Rate-Limiter Tuning, Run Reports, Seed Script &amp; README</td>
+                  <td>MVP 1 · Core</td>
+                  <td>story</td>
+                  <td><span class="pill green">done</span></td>
+                  <td>M</td>
+                  <td>45m <span class="card-note">(size-baseline)</span></td>
+                  <td>14m</td>
+                  <td>18.0k / 0</td>
+                  <td>V· R·</td>
+                </tr>
+                <tr data-status="done" data-mvp="MVP 1 · Core" data-text="t-stage6 dynamic token &amp; settings management in dashboard + encrypted db storage">
+                  <td><code>T-stage6</code></td>
+                  <td class="wrap">Dynamic Token &amp; Settings Management in Dashboard + Encrypted DB Storage</td>
+                  <td>MVP 1 · Core</td>
+                  <td>story</td>
+                  <td><span class="pill green">done</span></td>
+                  <td>M</td>
+                  <td>45m <span class="card-note">(size-baseline)</span></td>
+                  <td>12m</td>
+                  <td>15.0k / 0</td>
+                  <td>V· R·</td>
+                </tr>
+                <tr data-status="done" data-mvp="MVP 1 · Core" data-text="t-stage7 project-based configuration (repo, github token, jira, llm roles) &amp; metrics">
+                  <td><code>T-stage7</code></td>
+                  <td class="wrap">Project-Based Configuration (Repo, GitHub Token, Jira, LLM Roles) &amp; Metrics</td>
+                  <td>MVP 1 · Core</td>
+                  <td>story</td>
+                  <td><span class="pill green">done</span></td>
+                  <td>M</td>
+                  <td>45m <span class="card-note">(size-baseline)</span></td>
+                  <td>14m</td>
+                  <td>17.0k / 0</td>
+                  <td>V· R·</td>
+                </tr>
+                <tr data-status="done" data-mvp="MVP 1 · Core" data-text="t-stage8 per-project webhook url &amp; secret configuration + incoming/outgoing hooks">
+                  <td><code>T-stage8</code></td>
+                  <td class="wrap">Per-Project Webhook URL &amp; Secret Configuration + Incoming/Outgoing Hooks</td>
+                  <td>MVP 1 · Core</td>
+                  <td>story</td>
+                  <td><span class="pill green">done</span></td>
+                  <td>M</td>
+                  <td>45m <span class="card-note">(size-baseline)</span></td>
+                  <td>10m</td>
+                  <td>12.0k / 0</td>
+                  <td>V· R·</td>
+                </tr>
+                <tr data-status="done" data-mvp="MVP 1 · Core" data-text="t-stage9 separate /projects &amp; /settings, + add llm rows &amp; turso batch performance">
+                  <td><code>T-stage9</code></td>
+                  <td class="wrap">Separate /projects &amp; /settings, + Add LLM Rows &amp; Turso Batch Performance</td>
+                  <td>MVP 1 · Core</td>
+                  <td>story</td>
+                  <td><span class="pill green">done</span></td>
+                  <td>M</td>
+                  <td>45m <span class="card-note">(size-baseline)</span></td>
+                  <td>14m</td>
+                  <td>18.0k / 0</td>
+                  <td>V· R·</td>
+                </tr>
           </tbody>
         </table>
       </div>
