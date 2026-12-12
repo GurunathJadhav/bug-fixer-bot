@@ -209,92 +209,103 @@ class LLMClient:
         est_input = estimate_tokens(prompt_text)
 
         last_err: Exception | None = None
-        for idx, target in enumerate(targets):
-            pcfg = self.config.providers.get(target.provider)
-            if not pcfg:
-                continue
-            if not (target.api_key or pcfg.is_configured()):
-                continue
-            spec = pcfg.models.get(target.model)
-            if not spec:
-                continue
+        for round_idx in range(2):
+            skipped_for_minute_limit = False
+            for idx, target in enumerate(targets):
+                pcfg = self.config.providers.get(target.provider)
+                if not pcfg:
+                    continue
+                if not (target.api_key or pcfg.is_configured()):
+                    continue
+                spec = pcfg.models.get(target.model)
+                if not spec:
+                    continue
 
-            budget = self.rate_limiter.max_call_budget(spec)
-            effective_out = min(max_output_tokens, max(256, budget - est_input))
-            est_total = est_input + effective_out
+                budget = self.rate_limiter.max_call_budget(spec)
+                effective_out = min(max_output_tokens, max(256, budget - est_input))
+                est_total = est_input + effective_out
 
-            fits, reason = self.rate_limiter.can_fit(target.provider, target.model, spec, est_total)
-            if not fits and ("RPM" in reason or "TPM" in reason):
-                wait_s = self.rate_limiter.seconds_until_minute_reset()
-                if wait_s <= 5.0:
-                    self.sleep_fn(wait_s + 0.1)
-                    fits, reason = self.rate_limiter.can_fit(target.provider, target.model, spec, est_total)
+                fits, reason = self.rate_limiter.can_fit(target.provider, target.model, spec, est_total)
+                if not fits and ("RPM" in reason or "TPM" in reason):
+                    wait_s = self.rate_limiter.seconds_until_minute_reset()
+                    if wait_s <= 5.0:
+                        self.sleep_fn(wait_s + 0.1)
+                        fits, reason = self.rate_limiter.can_fit(target.provider, target.model, spec, est_total)
+                    else:
+                        skipped_for_minute_limit = True
 
-            if not fits:
-                logger.info("Rate limiter skipping %s/%s: %s", target.provider, target.model, reason)
-                if self.db:
-                    self.db.log_limit_usage(
-                        target.provider, target.model, utc_now_iso(), "minute", 0, 0, True
-                    )
-                continue
+                if not fits:
+                    logger.info("Rate limiter skipping %s/%s: %s", target.provider, target.model, reason)
+                    if self.db:
+                        self.db.log_limit_usage(
+                            target.provider, target.model, utc_now_iso(), "minute", 0, 0, True
+                        )
+                    continue
 
-            t0 = time.monotonic()
-            was_fallback = idx > 0
-            try:
-                if pcfg.type == "local_llama_cpp":
-                    content, in_tok, out_tok = self._call_local_llama_cpp(
-                        pcfg, messages, effective_out
-                    )
-                else:
-                    content, in_tok, out_tok = self._call_openai_compatible(
-                        pcfg, target, messages, effective_out
-                    )
-                latency_ms = int((time.monotonic() - t0) * 1000)
-                self.rate_limiter.record(target.provider, target.model, in_tok + out_tok)
-                self.ticket_calls += 1
-                self.ticket_tokens += in_tok + out_tok
+                t0 = time.monotonic()
+                was_fallback = idx > 0
+                try:
+                    if pcfg.type == "local_llama_cpp":
+                        content, in_tok, out_tok = self._call_local_llama_cpp(
+                            pcfg, messages, effective_out
+                        )
+                    else:
+                        content, in_tok, out_tok = self._call_openai_compatible(
+                            pcfg, target, messages, effective_out
+                        )
+                    latency_ms = int((time.monotonic() - t0) * 1000)
+                    self.rate_limiter.record(target.provider, target.model, in_tok + out_tok)
+                    self.ticket_calls += 1
+                    self.ticket_tokens += in_tok + out_tok
 
-                if self.db:
-                    self.db.log_llm_call(
-                        run_id=run_id,
-                        role=role,
+                    if self.db:
+                        self.db.log_llm_call(
+                            run_id=run_id,
+                            role=role,
+                            provider=target.provider,
+                            model=target.model,
+                            input_tokens=in_tok,
+                            output_tokens=out_tok,
+                            latency_ms=latency_ms,
+                            status="ok",
+                            was_fallback=was_fallback,
+                        )
+                        self.db.log_limit_usage(
+                            target.provider, target.model, utc_now_iso(), "minute", 1, in_tok + out_tok, False
+                        )
+
+                    return LLMResult(
+                        content=content,
                         provider=target.provider,
                         model=target.model,
                         input_tokens=in_tok,
                         output_tokens=out_tok,
                         latency_ms=latency_ms,
-                        status="ok",
                         was_fallback=was_fallback,
                     )
-                    self.db.log_limit_usage(
-                        target.provider, target.model, utc_now_iso(), "minute", 1, in_tok + out_tok, False
-                    )
+                except Exception as exc:
+                    latency_ms = int((time.monotonic() - t0) * 1000)
+                    last_err = exc
+                    logger.warning("LLM call failed on %s/%s: %s", target.provider, target.model, exc)
+                    if self.db:
+                        self.db.log_llm_call(
+                            run_id=run_id,
+                            role=role,
+                            provider=target.provider,
+                            model=target.model,
+                            input_tokens=est_input,
+                            output_tokens=0,
+                            latency_ms=latency_ms,
+                            status="error",
+                            was_fallback=was_fallback,
+                        )
 
-                return LLMResult(
-                    content=content,
-                    provider=target.provider,
-                    model=target.model,
-                    input_tokens=in_tok,
-                    output_tokens=out_tok,
-                    latency_ms=latency_ms,
-                    was_fallback=was_fallback,
-                )
-            except Exception as exc:
-                latency_ms = int((time.monotonic() - t0) * 1000)
-                last_err = exc
-                logger.warning("LLM call failed on %s/%s: %s", target.provider, target.model, exc)
-                if self.db:
-                    self.db.log_llm_call(
-                        run_id=run_id,
-                        role=role,
-                        provider=target.provider,
-                        model=target.model,
-                        input_tokens=est_input,
-                        output_tokens=0,
-                        latency_ms=latency_ms,
-                        status="error",
-                        was_fallback=was_fallback,
-                    )
+            if round_idx == 0 and skipped_for_minute_limit:
+                wait_s = min(61.0, self.rate_limiter.seconds_until_minute_reset() + 0.5)
+                logger.info("All targets hit minute limit; sleeping %.1fs for window reset", wait_s)
+                self.sleep_fn(wait_s)
+                continue
+            break
 
         raise AllFallbacksExhaustedError(
             f"All fallbacks exhausted for role '{role}': {last_err}"
