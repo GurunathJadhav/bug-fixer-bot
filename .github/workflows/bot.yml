@@ -77,7 +77,7 @@ jobs:
           TURSO_WRITE_TOKEN: ${{ secrets.TURSO_WRITE_TOKEN }}
           SETTINGS_ENCRYPTION_KEY: ${{ secrets.SETTINGS_ENCRYPTION_KEY }}
           LOCAL_GGUF_PATH: ${{ vars.LOCAL_GGUF_PATH }}
-          DRY_RUN: ${{ github.event.inputs.dry_run || vars.DRY_RUN || 'true' }}
+          DRY_RUN: ${{ github.event.inputs.dry_run || vars.DRY_RUN || '' }}
           GITHUB_RUN_URL: "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
         run: python -m bot.main
 
