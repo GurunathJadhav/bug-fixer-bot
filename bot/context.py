@@ -83,8 +83,8 @@ def grep_repo(repo_dir: Path, terms: list[str], max_hits: int = 25) -> list[str]
 def trim_file_context(
     file_path: Path,
     search_terms: list[str],
-    max_lines: int = 120,
-    context_lines: int = 15,
+    max_lines: int = 220,
+    context_lines: int = 20,
 ) -> str:
     """Return only relevant functions/lines with small surrounding context."""
     rel_name = file_path.name

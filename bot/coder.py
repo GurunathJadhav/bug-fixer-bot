@@ -59,9 +59,21 @@ def generate_and_apply_diff(
     for attempt in range(2):
         prompt = base_user_prompt
         if attempt == 1:
+            snippet_hint = ""
+            m_err = re.search(r"patch failed:\s*([^\s:]+):(\d+)", last_apply_err)
+            if m_err:
+                err_file = repo.repo_dir / m_err.group(1)
+                err_line = int(m_err.group(2))
+                if err_file.exists():
+                    all_lines = err_file.read_text(encoding="utf-8", errors="ignore").splitlines()
+                    lo = max(0, err_line - 25)
+                    hi = min(len(all_lines), err_line + 25)
+                    numbered = "\n".join(f"{i + 1}: {all_lines[i]}" for i in range(lo, hi))
+                    snippet_hint = f"\n\nExact lines in {m_err.group(1)} around line {err_line}:\n{numbered}"
             prompt += (
                 f"\n\nYour previous unified_diff failed `git apply` with error:\n{last_apply_err}\n"
-                "Fix the hunk headers/lines and return valid JSON."
+                f"{snippet_hint}\n"
+                "Fix the hunk headers/lines using the exact file lines above and return valid JSON."
             )
 
         coder_res, llm_res = llm.complete_json(
