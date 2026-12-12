@@ -113,9 +113,11 @@ def run_healthcheck(config: BotConfig, db: Database) -> list[CheckResult]:
 
     # 5. GitHub: read target repo & confirm token permissions
     gh_token = os.getenv("GH_TOKEN", "").strip()
-    if gh_token and config.apps:
+    real_apps = [a for a in config.apps.values() if a.repo != "owner/sample-api"]
+    target_apps = real_apps or list(config.apps.values())
+    if gh_token and target_apps:
         try:
-            first_app = next(iter(config.apps.values()))
+            first_app = target_apps[0]
             resp = httpx.get(
                 f"https://api.github.com/repos/{first_app.repo}",
                 headers={
