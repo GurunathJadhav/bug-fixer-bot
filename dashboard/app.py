@@ -1,0 +1,583 @@
+"""Flask application factory for the bug-fixer-bot analytics dashboard."""
+
+from __future__ import annotations
+
+import hmac
+import json
+import os
+import re
+from pathlib import Path
+
+import yaml
+from flask import Flask, Response, abort, flash, jsonify, redirect, render_template, request, session, url_for
+
+from bot.crypto import decrypt_value, encrypt_value, mask_secret
+from bot.db import utc_now_iso
+from bot.hooks import sign_payload
+from dashboard.auth import (
+    LoginRateLimiter,
+    apply_security_headers,
+    get_csrf_token,
+    login_required,
+    validate_csrf,
+    verify_admin_password,
+)
+from dashboard.db import ReadOnlyDB, SettingsStore
+from dashboard.queries import (
+    GlobalFilters,
+    get_failures_data,
+    get_filter_options,
+    get_fix_detail,
+    get_fixes_data,
+    get_limits_data,
+    get_llm_usage_data,
+    get_overview_data,
+    get_projects_summary,
+    get_runs_and_health_data,
+    get_ticket_detail,
+    get_tickets_data,
+    rows_to_csv,
+)
+
+
+def _normalize_repo_slug(repo_input: str) -> str:
+    s = repo_input.strip().rstrip("/")
+    m = re.match(r"^https?://github\.com/([^/]+/[^/]+?)(?:\.git)?$", s, re.IGNORECASE)
+    if m:
+        return m.group(1)
+    return s.removesuffix(".git")
+
+
+def _extract_filters() -> GlobalFilters:
+    return GlobalFilters(
+        date_from=request.args.get("date_from", "").strip(),
+        date_to=request.args.get("date_to", "").strip(),
+        application=request.args.get("application", "").strip(),
+        status=request.args.get("status", "").strip(),
+        model=request.args.get("model", "").strip(),
+        provider=request.args.get("provider", "").strip(),
+        q=request.args.get("q", "").strip(),
+    )
+
+
+def create_app(
+    db: ReadOnlyDB | None = None,
+    admin_password_hash: str | None = None,
+    secret_key: str | None = None,
+    settings_store: SettingsStore | None = None,
+    encryption_secret: str | None = None,
+) -> Flask:
+    base_dir = Path(__file__).resolve().parent
+    app = Flask(
+        __name__,
+        template_folder=str(base_dir / "templates"),
+        static_folder=str(base_dir / "static"),
+    )
+    app.config["SECRET_KEY"] = (
+        secret_key or os.getenv("DASHBOARD_SECRET_KEY") or os.urandom(32).hex()
+    )
+    app.config["SESSION_COOKIE_HTTPONLY"] = True
+    app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+    app.config["SESSION_COOKIE_SECURE"] = os.getenv("VERCEL", "") == "1"
+
+    ro_db = db or ReadOnlyDB()
+    s_store = settings_store or SettingsStore(sqlite_path=ro_db.sqlite_path)
+    enc_secret = (
+        encryption_secret
+        or os.getenv("SETTINGS_ENCRYPTION_KEY", "").strip()
+        or app.config["SECRET_KEY"]
+    )
+    expected_username = os.getenv("ADMIN_USERNAME", "").strip()
+    limiter = LoginRateLimiter()
+
+    setting_fields = [
+        ("JIRA_BASE_URL", "Jira Base URL", False, "https://your-org.atlassian.net"),
+        ("JIRA_EMAIL", "Jira Bot Email", False, "bot@example.com"),
+        ("JIRA_TOKEN", "Jira API Token", True, "Paste Jira API token"),
+        ("BOT_ACCOUNT_ID", "Jira Bot Account ID", False, "557058:..."),
+        ("GH_TOKEN", "GitHub Token (GH_TOKEN)", True, "github_pat_..."),
+        ("GROQ_API_KEY", "Groq API Key", True, "gsk_..."),
+        ("CLOUDFLARE_ACCOUNT_ID", "Cloudflare Account ID (Optional)", False, ""),
+        ("CLOUDFLARE_API_TOKEN", "Cloudflare API Token (Optional)", True, ""),
+        ("DRY_RUN", "Dry Run Mode (true / false)", False, "true"),
+        ("MAX_LLM_CALLS_PER_TICKET", "Max LLM Calls Per Ticket", False, "20"),
+        ("MAX_TOKENS_PER_TICKET", "Max Tokens Per Ticket", False, "60000"),
+        ("MAX_RUN_SECONDS", "Hard Run Timeout (Seconds)", False, "1500"),
+        ("ANALYZER_MIN_CONFIDENCE", "Analyzer Min Confidence (0.0 - 1.0)", False, "0.6"),
+        ("ENABLE_INJECTION_SCREEN", "Enable Prompt Injection Screen (true / false)", False, "false"),
+        ("GIT_AUTHOR_NAME", "Git Commit Author Name", False, "bug-fixer-bot"),
+        ("GIT_AUTHOR_EMAIL", "Git Commit Author Email", False, "bot@example.com"),
+        ("JIRA_BASE_URL_PUBLIC", "Dashboard Jira Browse Base URL", False, "https://your-org.atlassian.net"),
+    ]
+    jira_public_url = os.getenv("JIRA_BASE_URL_PUBLIC", "").rstrip("/")
+    providers_yaml = base_dir.parent / "providers.yaml"
+
+    app.after_request(apply_security_headers)
+
+    @app.context_processor
+    def inject_globals():
+        pub_jira = jira_public_url
+        if not pub_jira:
+            try:
+                rows = ro_db.query("SELECT value_enc FROM bot_settings WHERE key = 'JIRA_BASE_URL_PUBLIC'")
+                if rows and rows[0].get("value_enc"):
+                    pub_jira = str(rows[0]["value_enc"]).rstrip("/")
+            except Exception:
+                pub_jira = ""
+        return {
+            "csrf_token": get_csrf_token(),
+            "jira_base_url": pub_jira,
+        }
+
+    @app.route("/login", methods=["GET", "POST"])
+    def login():
+        if session.get("admin_authenticated"):
+            return redirect(url_for("overview"))
+        if request.method == "POST":
+            validate_csrf(request)
+            ip = request.remote_addr or "unknown"
+            if limiter.is_blocked(ip):
+                flash("Too many failed login attempts. Please wait a few minutes.", "error")
+                return render_template("login.html"), 429
+            pw = request.form.get("password", "")
+            uname = request.form.get("username", "").strip()
+            user_ok = True
+            if expected_username:
+                user_ok = bool(uname and hmac.compare_digest(uname, expected_username))
+            if user_ok and verify_admin_password(pw, admin_password_hash):
+                limiter.reset(ip)
+                session.clear()
+                session["admin_authenticated"] = True
+                next_url = request.args.get("next") or url_for("overview")
+                if not next_url.startswith("/"):
+                    next_url = url_for("overview")
+                return redirect(next_url)
+            limiter.record_failure(ip)
+            flash("Invalid credentials.", "error")
+            return render_template("login.html", require_username=bool(expected_username)), 401
+        return render_template("login.html", require_username=bool(expected_username))
+
+    @app.route("/logout", methods=["POST"])
+    @login_required
+    def logout():
+        validate_csrf(request)
+        session.clear()
+        return redirect(url_for("login"))
+
+    @app.route("/")
+    @login_required
+    def overview():
+        f = _extract_filters()
+        return render_template(
+            "overview.html",
+            active_page="overview",
+            filters=f,
+            filter_options=get_filter_options(ro_db),
+            data=get_overview_data(ro_db, f),
+        )
+
+    @app.route("/tickets")
+    @login_required
+    def tickets():
+        f = _extract_filters()
+        return render_template(
+            "tickets.html",
+            active_page="tickets",
+            filters=f,
+            filter_options=get_filter_options(ro_db),
+            data=get_tickets_data(ro_db, f),
+        )
+
+    @app.route("/tickets/<jira_key>")
+    @login_required
+    def ticket_detail(jira_key: str):
+        detail = get_ticket_detail(ro_db, jira_key)
+        if not detail:
+            abort(404)
+        return render_template(
+            "ticket_detail.html",
+            active_page="tickets",
+            filters=_extract_filters(),
+            filter_options=get_filter_options(ro_db),
+            detail=detail,
+        )
+
+    @app.route("/fixes")
+    @login_required
+    def fixes():
+        f = _extract_filters()
+        return render_template(
+            "fixes.html",
+            active_page="fixes",
+            filters=f,
+            filter_options=get_filter_options(ro_db),
+            data=get_fixes_data(ro_db, f),
+        )
+
+    @app.route("/fixes/<int:fix_id>")
+    @login_required
+    def fix_detail(fix_id: int):
+        detail = get_fix_detail(ro_db, fix_id)
+        if not detail:
+            abort(404)
+        return render_template(
+            "fix_detail.html",
+            active_page="fixes",
+            filters=_extract_filters(),
+            filter_options=get_filter_options(ro_db),
+            detail=detail,
+        )
+
+    @app.route("/llm")
+    @login_required
+    def llm_usage():
+        f = _extract_filters()
+        return render_template(
+            "llm.html",
+            active_page="llm",
+            filters=f,
+            filter_options=get_filter_options(ro_db),
+            data=get_llm_usage_data(ro_db, f),
+        )
+
+    @app.route("/limits")
+    @login_required
+    def limits():
+        f = _extract_filters()
+        return render_template(
+            "limits.html",
+            active_page="limits",
+            filters=f,
+            filter_options=get_filter_options(ro_db),
+            data=get_limits_data(ro_db, f, providers_yaml),
+        )
+
+    @app.route("/failures")
+    @login_required
+    def failures():
+        f = _extract_filters()
+        return render_template(
+            "failures.html",
+            active_page="failures",
+            filters=f,
+            filter_options=get_filter_options(ro_db),
+            data=get_failures_data(ro_db, f),
+        )
+
+    @app.route("/runs")
+    @login_required
+    def runs():
+        return render_template(
+            "runs.html",
+            active_page="runs",
+            filters=_extract_filters(),
+            filter_options=get_filter_options(ro_db),
+            data=get_runs_and_health_data(ro_db),
+        )
+
+    @app.route("/export/<dataset>.csv")
+    @login_required
+    def export_csv(dataset: str):
+        f = _extract_filters()
+        if dataset == "tickets":
+            rows = get_tickets_data(ro_db, f)["tickets"]
+        elif dataset == "fixes":
+            rows = get_fixes_data(ro_db, f)["fixes"]
+        elif dataset == "llm_calls":
+            rows = get_llm_usage_data(ro_db, f)["calls"]
+        elif dataset == "limits":
+            rows = get_limits_data(ro_db, f, providers_yaml)["rows"]
+        elif dataset == "failures":
+            rows = get_failures_data(ro_db, f)["failed_tickets"]
+        elif dataset == "runs":
+            rows = get_runs_and_health_data(ro_db)["runs"]
+        else:
+            abort(404)
+
+        csv_text = rows_to_csv(rows)
+        return Response(
+            csv_text,
+            mimetype="text/csv",
+            headers={"Content-Disposition": f"attachment; filename={dataset}.csv"},
+        )
+
+    @app.route("/settings", methods=["GET", "POST"])
+    @login_required
+    def settings():
+        if request.method == "POST":
+            validate_csrf(request)
+            if not s_store.can_write():
+                flash("TURSO_WRITE_TOKEN is not configured on Vercel; settings are read-only.", "error")
+                return redirect(url_for("settings"))
+
+            action = request.form.get("action", "save")
+            if action == "clear":
+                key_to_clear = request.form.get("clear_key", "")
+                if any(k == key_to_clear for k, _, _, _ in setting_fields):
+                    s_store.execute("DELETE FROM bot_settings WHERE key = ?", [key_to_clear])
+                    flash(f"Cleared {key_to_clear}.", "ok")
+                return redirect(url_for("settings"))
+
+            updated_count = 0
+            for key, _label, is_secret, _ph in setting_fields:
+                val = request.form.get(key, "").strip()
+                if not val:
+                    continue
+                stored = encrypt_value(val, enc_secret) if is_secret else val
+                s_store.execute(
+                    """
+                    INSERT INTO bot_settings (key, value_enc, is_secret, updated_at)
+                    VALUES (?, ?, ?, ?)
+                    ON CONFLICT(key) DO UPDATE SET
+                        value_enc=excluded.value_enc,
+                        is_secret=excluded.is_secret,
+                        updated_at=excluded.updated_at
+                    """,
+                    [key, stored, 1 if is_secret else 0, utc_now_iso()],
+                )
+                updated_count += 1
+            flash(f"Saved {updated_count} setting(s) encrypted to database.", "ok")
+            return redirect(url_for("settings"))
+
+        existing_rows: dict[str, dict[str, str]] = {}
+        try:
+            for r in ro_db.query("SELECT key, value_enc, is_secret, updated_at FROM bot_settings"):
+                existing_rows[str(r["key"])] = r
+        except Exception:
+            existing_rows = {}
+
+        rendered_fields = []
+        for key, label, is_secret, placeholder in setting_fields:
+            row = existing_rows.get(key)
+            display_val = ""
+            configured = False
+            updated_at = ""
+            if row:
+                configured = True
+                updated_at = str(row.get("updated_at") or "")
+                raw_enc = str(row.get("value_enc") or "")
+                if is_secret:
+                    try:
+                        display_val = mask_secret(decrypt_value(raw_enc, enc_secret))
+                    except Exception:
+                        display_val = "••••••••"
+                else:
+                    display_val = raw_enc
+            rendered_fields.append(
+                {
+                    "key": key,
+                    "label": label,
+                    "is_secret": is_secret,
+                    "placeholder": placeholder,
+                    "configured": configured,
+                    "display_val": display_val,
+                    "updated_at": updated_at,
+                }
+            )
+
+        return render_template(
+            "settings.html",
+            active_page="settings",
+            filters=_extract_filters(),
+            filter_options=get_filter_options(ro_db),
+            fields=rendered_fields,
+            can_write=s_store.can_write(),
+        )
+
+    @app.route("/projects", methods=["GET", "POST"])
+    @login_required
+    def projects():
+        role_names = [
+            ("analyzer", "Analyzer"),
+            ("planner", "Planner"),
+            ("coder", "Developer (Coder)"),
+            ("reviewer", "Reviewer"),
+            ("helper", "Helper"),
+        ]
+        if request.method == "POST":
+            validate_csrf(request)
+            if not s_store.can_write():
+                flash("TURSO_WRITE_TOKEN is required to create or update projects.", "error")
+                return redirect(url_for("projects"))
+
+            action = request.form.get("action", "save")
+            if action == "delete":
+                del_name = request.form.get("name", "").strip()
+                if del_name:
+                    s_store.execute("DELETE FROM projects WHERE name = ?", [del_name])
+                    flash(f"Deleted project '{del_name}'.", "ok")
+                return redirect(url_for("projects"))
+
+            name = request.form.get("name", "").strip()
+            repo = _normalize_repo_slug(request.form.get("repo", ""))
+            if not name or not repo:
+                flash("Project name and repository are required.", "error")
+                return redirect(url_for("projects"))
+
+            base_branch = request.form.get("base_branch", "develop").strip() or "develop"
+            install_cmd = request.form.get("install_command", "pip install -r requirements.txt").strip()
+            test_cmd = request.form.get("test_command", "pytest -q").strip()
+            protected_paths = [
+                p.strip() for p in request.form.get("protected_paths", "").split(",") if p.strip()
+            ]
+            allowed_paths = [
+                p.strip() for p in request.form.get("allowed_paths", "").split(",") if p.strip()
+            ]
+            jira_base_url = request.form.get("jira_base_url", "").strip()
+            jira_email = request.form.get("jira_email", "").strip()
+            bot_account_id = request.form.get("bot_account_id", "").strip()
+
+            roles_cfg: dict[str, dict[str, str]] = {}
+            for rkey, _rlabel in role_names:
+                prov = request.form.get(f"role_{rkey}_provider", "").strip()
+                mod = request.form.get(f"role_{rkey}_model", "").strip()
+                if prov and mod:
+                    roles_cfg[rkey] = {"provider": prov, "model": mod}
+
+            existing_rows = ro_db.query("SELECT * FROM projects WHERE name = ?", [name])
+            existing = existing_rows[0] if existing_rows else {}
+
+            gh_tok = request.form.get("gh_token", "").strip()
+            gh_tok_enc = encrypt_value(gh_tok, enc_secret) if gh_tok else existing.get("gh_token_enc")
+
+            jira_tok = request.form.get("jira_token", "").strip()
+            jira_tok_enc = encrypt_value(jira_tok, enc_secret) if jira_tok else existing.get("jira_token_enc")
+
+            webhook_url = request.form.get("webhook_url", "").strip()
+            webhook_secret = request.form.get("webhook_secret", "").strip()
+            webhook_secret_enc = (
+                encrypt_value(webhook_secret, enc_secret)
+                if webhook_secret
+                else existing.get("webhook_secret_enc")
+            )
+
+            llm_keys: dict[str, str] = {}
+            if existing.get("llm_api_keys_enc") and str(existing["llm_api_keys_enc"]) != "{}":
+                try:
+                    llm_keys = json.loads(decrypt_value(str(existing["llm_api_keys_enc"]), enc_secret))
+                except Exception:
+                    llm_keys = {}
+            for kname in ("GROQ_API_KEY", "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_API_TOKEN"):
+                val = request.form.get(f"llm_{kname}", "").strip()
+                if val:
+                    llm_keys[kname] = val
+            llm_keys_enc = encrypt_value(json.dumps(llm_keys), enc_secret) if llm_keys else "{}"
+
+            now_iso = utc_now_iso()
+            s_store.execute(
+                """
+                INSERT INTO projects (
+                    name, repo, base_branch, install_command, test_command,
+                    protected_paths, allowed_paths,
+                    gh_token_enc, jira_base_url, jira_email, jira_token_enc, bot_account_id,
+                    llm_roles_json, llm_api_keys_enc, webhook_url, webhook_secret_enc,
+                    created_at, updated_at
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(name) DO UPDATE SET
+                    repo=excluded.repo,
+                    base_branch=excluded.base_branch,
+                    install_command=excluded.install_command,
+                    test_command=excluded.test_command,
+                    protected_paths=excluded.protected_paths,
+                    allowed_paths=excluded.allowed_paths,
+                    gh_token_enc=excluded.gh_token_enc,
+                    jira_base_url=excluded.jira_base_url,
+                    jira_email=excluded.jira_email,
+                    jira_token_enc=excluded.jira_token_enc,
+                    bot_account_id=excluded.bot_account_id,
+                    llm_roles_json=excluded.llm_roles_json,
+                    llm_api_keys_enc=excluded.llm_api_keys_enc,
+                    webhook_url=excluded.webhook_url,
+                    webhook_secret_enc=excluded.webhook_secret_enc,
+                    updated_at=excluded.updated_at
+                """,
+                [
+                    name,
+                    repo,
+                    base_branch,
+                    install_cmd,
+                    test_cmd,
+                    json.dumps(protected_paths),
+                    json.dumps(allowed_paths),
+                    gh_tok_enc,
+                    jira_base_url,
+                    jira_email,
+                    jira_tok_enc,
+                    bot_account_id,
+                    json.dumps(roles_cfg),
+                    llm_keys_enc,
+                    webhook_url,
+                    webhook_secret_enc,
+                    now_iso,
+                    now_iso,
+                ],
+            )
+            flash(f"Saved project '{name}'.", "ok")
+            return redirect(url_for("projects"))
+
+        provider_models: dict[str, list[str]] = {}
+        if providers_yaml.exists():
+            raw_p = yaml.safe_load(providers_yaml.read_text(encoding="utf-8")) or {}
+            for pname, pdata in (raw_p.get("providers") or {}).items():
+                provider_models[pname] = list((pdata.get("models") or {}).keys())
+
+        projects_list = get_projects_summary(ro_db)
+        edit_name = request.args.get("edit", "").strip()
+        edit_proj = next((p for p in projects_list if p["name"] == edit_name), None)
+        if edit_proj:
+            try:
+                edit_proj["protected_paths_csv"] = ", ".join(json.loads(str(edit_proj.get("protected_paths") or "[]")))
+            except Exception:
+                edit_proj["protected_paths_csv"] = ""
+            try:
+                edit_proj["allowed_paths_csv"] = ", ".join(json.loads(str(edit_proj.get("allowed_paths") or "[]")))
+            except Exception:
+                edit_proj["allowed_paths_csv"] = ""
+
+        return render_template(
+            "projects.html",
+            active_page="projects",
+            filters=_extract_filters(),
+            filter_options=get_filter_options(ro_db),
+            projects=projects_list,
+            edit_proj=edit_proj,
+            role_names=role_names,
+            provider_models=provider_models,
+            can_write=s_store.can_write(),
+        )
+
+    @app.route("/hooks/jira/<project_name>", methods=["POST"])
+    def jira_webhook(project_name: str):
+        rows = ro_db.query(
+            "SELECT name, webhook_secret_enc FROM projects WHERE LOWER(name) = LOWER(?)",
+            [project_name],
+        )
+        if not rows or not rows[0].get("webhook_secret_enc"):
+            return jsonify({"error": "Webhook not configured for project"}), 401
+
+        try:
+            expected = decrypt_value(str(rows[0]["webhook_secret_enc"]), enc_secret)
+        except Exception:
+            return jsonify({"error": "Invalid webhook configuration"}), 401
+
+        raw_body = request.get_data()
+        header_secret = request.headers.get("X-Webhook-Secret", "")
+        sig_header = request.headers.get("X-Hub-Signature-256", "")
+        expected_sig = sign_payload(raw_body, expected)
+
+        valid_plain = bool(header_secret and hmac.compare_digest(header_secret, expected))
+        valid_sig = bool(sig_header and hmac.compare_digest(sig_header, expected_sig))
+        if not (valid_plain or valid_sig):
+            return jsonify({"error": "Unauthorized"}), 401
+
+        payload = request.get_json(silent=True) or {}
+        issue_key = str((payload.get("issue") or {}).get("key") or "")
+        if s_store.can_write():
+            s_store.execute(
+                "INSERT INTO events (type, ticket_key, details, created_at) VALUES (?, ?, ?, ?)",
+                ["jira_webhook", issue_key or None, f"Webhook received for {rows[0]['name']}", utc_now_iso()],
+            )
+        return jsonify({"status": "accepted", "project": rows[0]["name"], "ticket_key": issue_key}), 202
+
+    return app

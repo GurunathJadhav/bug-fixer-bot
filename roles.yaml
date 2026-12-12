@@ -1,0 +1,55 @@
+# Ordered fallback list per role.
+# At startup, each configured model is verified against its provider's models endpoint;
+# missing models are dropped from the active list.
+roles:
+  analyzer:
+    - provider: groq
+      model: openai/gpt-oss-20b
+      reasoning_effort: low
+    - provider: cloudflare_workers_ai
+      model: "@cf/meta/llama-3.1-8b-instruct"
+    - provider: local_llama_cpp
+      model: local-gguf
+
+  planner:
+    - provider: groq
+      model: openai/gpt-oss-120b
+      reasoning_effort: medium
+    - provider: cloudflare_workers_ai
+      model: "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+    - provider: local_llama_cpp
+      model: local-gguf
+
+  coder:
+    - provider: groq
+      model: qwen/qwen3.8-27b
+    - provider: groq
+      model: openai/gpt-oss-120b
+      reasoning_effort: medium
+    - provider: cloudflare_workers_ai
+      model: "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+    - provider: local_llama_cpp
+      model: local-gguf
+
+  reviewer:
+    # Must differ from the coder's model family whenever possible
+    - provider: groq
+      model: openai/gpt-oss-120b
+      reasoning_effort: medium
+    - provider: cloudflare_workers_ai
+      model: "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+    - provider: local_llama_cpp
+      model: local-gguf
+
+  helper:
+    - provider: groq
+      model: openai/gpt-oss-20b
+      reasoning_effort: low
+    - provider: cloudflare_workers_ai
+      model: "@cf/meta/llama-3.1-8b-instruct"
+    - provider: local_llama_cpp
+      model: local-gguf
+
+  injection_screen:
+    - provider: groq
+      model: meta-llama/llama-prompt-guard-2-86m

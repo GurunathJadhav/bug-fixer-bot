@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% set show_filters = false %}
+{% block title %}Login — Bug Fixer Bot{% endblock %}
+{% block content %}
+<div class="card login-wrap">
+  <h2 style="margin-top:0;">Admin Login</h2>
+  {% with messages = get_flashed_messages() %}
+    {% for msg in messages %}
+      <div class="flash">{{ msg }}</div>
+    {% endfor %}
+  {% endwith %}
+  <form method="post" action="{{ url_for('login', next=request.args.get('next', '')) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {% if require_username %}
+    <div class="filter-group" style="margin-bottom:14px;">
+      <label for="username">Username</label>
+      <input id="username" type="text" name="username" required autofocus>
+    </div>
+    {% endif %}
+    <div class="filter-group" style="margin-bottom:14px;">
+      <label for="password">Admin Password</label>
+      <input id="password" type="password" name="password" required {% if not require_username %}autofocus{% endif %}>
+    </div>
+    <button type="submit" class="btn" style="width:100%; justify-content:center;">Sign In</button>
+  </form>
+</div>
+{% endblock %}

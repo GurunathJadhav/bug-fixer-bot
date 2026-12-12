@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}{{ detail.ticket.jira_key }} — Ticket Detail{% endblock %}
+{% block content %}
+<div class="card" style="margin-bottom:16px;">
+  <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+    <div>
+      <h2 style="margin:0;">{{ detail.ticket.jira_key }}: {{ detail.ticket.summary }}</h2>
+      <p style="color:var(--muted); margin:6px 0 0;">App: <strong>{{ detail.ticket.application }}</strong> | Severity: <strong>{{ detail.ticket.severity or '-' }}</strong> | Status: <span class="badge {{ detail.ticket.status }}">{{ detail.ticket.status }}</span></p>
+    </div>
+    <div style="display:flex; gap:8px; align-items:center;">
+      {% if jira_base_url %}<a class="btn btn-secondary" href="{{ jira_base_url }}/browse/{{ detail.ticket.jira_key }}" target="_blank" rel="noopener">Open in Jira</a>{% endif %}
+      {% for fx in detail.fixes %}{% if fx.pr_url %}<a class="btn" href="{{ fx.pr_url }}" target="_blank" rel="noopener">Open PR</a>{% endif %}{% endfor %}
+    </div>
+  </div>
+  {% if detail.ticket.reason %}<p style="margin-top:12px;"><strong>Reason:</strong> {{ detail.ticket.reason }}</p>{% endif %}
+</div>
+
+<div class="charts-grid">
+  <div class="card">
+    <h3 style="margin-top:0;">Tokens by Role</h3>
+    <div class="chart-box"><canvas id="roleTokChart"></canvas><div id="roleTokEmpty" class="chart-empty">No LLM calls recorded.</div></div>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0;">Stage Timeline</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Step</th><th>Duration (ms)</th><th>Status</th><th>Error</th></tr></thead>
+        <tbody>
+          {% for s in detail.steps %}
+          <tr><td>{{ s.name }}</td><td>{{ s.duration_ms }}</td><td><span class="badge {{ s.status }}">{{ s.status }}</span></td><td>{{ s.error_summary or '-' }}</td></tr>
+          {% else %}<tr><td colspan="4" style="color:var(--muted);">No steps recorded.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:16px;">
+  <h3 style="margin-top:0;">LLM Calls (Metadata Only)</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Role</th><th>Provider</th><th>Model</th><th>In</th><th>Out</th><th>Latency</th><th>Status</th><th>Fallback</th></tr></thead>
+      <tbody>
+        {% for c in detail.calls %}
+        <tr><td>{{ c.role }}</td><td>{{ c.provider }}</td><td>{{ c.model }}</td><td>{{ c.input_tokens }}</td><td>{{ c.output_tokens }}</td><td>{{ c.latency_ms }}ms</td><td><span class="badge {{ c.status }}">{{ c.status }}</span></td><td>{{ 'Yes' if c.was_fallback else 'No' }}</td></tr>
+        {% else %}<tr><td colspan="8" style="color:var(--muted);">No LLM calls recorded.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <h3 style="margin-top:0;">Events &amp; Audit Log</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Type</th><th>Details</th><th>Time</th></tr></thead>
+      <tbody>
+        {% for e in detail.events %}
+        <tr><td>{{ e.type }}</td><td>{{ e.details }}</td><td>{{ e.created_at }}</td></tr>
+        {% else %}<tr><td colspan="3" style="color:var(--muted);">No events recorded.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  renderChart("roleTokChart", "roleTokEmpty", {
+    type: "bar",
+    data: { labels: {{ detail.role_tokens.labels|tojson }}, datasets: [{ label: "Tokens", data: {{ detail.role_tokens['values']|tojson }} }] }
+  });
+</script>
+{% endblock %}

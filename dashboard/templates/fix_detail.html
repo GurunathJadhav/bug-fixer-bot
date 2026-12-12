@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Fix #{{ detail.fix.id }} — Fix Detail{% endblock %}
+{% block content %}
+<div class="card" style="margin-bottom:16px;">
+  <h2 style="margin-top:0;">Fix #{{ detail.fix.id }} — <a href="{{ url_for('ticket_detail', jira_key=detail.fix.ticket_key) }}">{{ detail.fix.ticket_key }}</a></h2>
+  <p><strong>Branch:</strong> <code>{{ detail.fix.branch }}</code> | <strong>PR State:</strong> <span class="badge {{ detail.fix.pr_state }}">{{ detail.fix.pr_state }}</span> | <strong>Review Outcome:</strong> {{ detail.fix.review_outcome or 'pending' }}</p>
+  <p><strong>Files Changed:</strong> {{ detail.fix.files_changed }} | <strong>Lines:</strong> +{{ detail.fix.lines_added }} / -{{ detail.fix.lines_removed }} | <strong>Tests Passed:</strong> {{ 'Yes' if detail.fix.tests_passed else 'No' }} | <strong>Coder-Reviewer Loops:</strong> {{ detail.fix.loops }}</p>
+  {% if detail.fix.pr_url %}<a class="btn" href="{{ detail.fix.pr_url }}" target="_blank" rel="noopener">Open Pull Request</a>{% endif %}
+</div>
+
+<div class="card">
+  <h3 style="margin-top:0;">Latest Run Steps</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Step</th><th>Duration (ms)</th><th>Status</th><th>Error Summary</th></tr></thead>
+      <tbody>
+        {% for s in detail.steps %}
+        <tr><td>{{ s.name }}</td><td>{{ s.duration_ms }}</td><td><span class="badge {{ s.status }}">{{ s.status }}</span></td><td>{{ s.error_summary or '-' }}</td></tr>
+        {% else %}<tr><td colspan="4" style="color:var(--muted);">No steps recorded.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

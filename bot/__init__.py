@@ -1,0 +1,1 @@
+"""Bug Fixer Bot package."""

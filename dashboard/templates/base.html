@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Bug Fixer Bot Dashboard{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+</head>
+<body>
+{% if session.get('admin_authenticated') %}
+<header class="topbar">
+  <div class="brand">Bug Fixer Bot</div>
+  <nav class="nav" aria-label="Main Navigation">
+    <a href="{{ url_for('overview', **filters.to_dict()) }}" class="{% if active_page == 'overview' %}active{% endif %}">Overview</a>
+    <a href="{{ url_for('projects') }}" class="{% if active_page == 'projects' %}active{% endif %}">Projects</a>
+    <a href="{{ url_for('tickets', **filters.to_dict()) }}" class="{% if active_page == 'tickets' %}active{% endif %}">Tickets</a>
+    <a href="{{ url_for('fixes', **filters.to_dict()) }}" class="{% if active_page == 'fixes' %}active{% endif %}">Fixes &amp; PRs</a>
+    <a href="{{ url_for('llm_usage', **filters.to_dict()) }}" class="{% if active_page == 'llm' %}active{% endif %}">LLM Usage</a>
+    <a href="{{ url_for('limits', **filters.to_dict()) }}" class="{% if active_page == 'limits' %}active{% endif %}">Limits</a>
+    <a href="{{ url_for('failures', **filters.to_dict()) }}" class="{% if active_page == 'failures' %}active{% endif %}">Failures</a>
+    <a href="{{ url_for('runs', **filters.to_dict()) }}" class="{% if active_page == 'runs' %}active{% endif %}">Runs &amp; Health</a>
+    <a href="{{ url_for('settings') }}" class="{% if active_page == 'settings' %}active{% endif %}">Tokens &amp; Settings</a>
+  </nav>
+  <div style="display:flex; gap:8px; align-items:center;">
+    <button type="button" class="btn btn-secondary" onclick="toggleTheme()">Theme</button>
+    <form method="post" action="{{ url_for('logout') }}" style="margin:0;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button type="submit" class="btn btn-secondary">Logout</button>
+    </form>
+  </div>
+</header>
+{% endif %}
+
+<main class="container">
+  {% if session.get('admin_authenticated') and show_filters|default(true) %}
+  <form method="get" class="filter-bar" aria-label="Global Filters">
+    <div class="filter-group">
+      <label for="f_from">From</label>
+      <input id="f_from" type="date" name="date_from" value="{{ filters.date_from }}">
+    </div>
+    <div class="filter-group">
+      <label for="f_to">To</label>
+      <input id="f_to" type="date" name="date_to" value="{{ filters.date_to }}">
+    </div>
+    <div class="filter-group">
+      <label for="f_app">Project</label>
+      <select id="f_app" name="application">
+        <option value="">All</option>
+        {% for a in filter_options.applications %}
+        <option value="{{ a }}" {% if filters.application == a %}selected{% endif %}>{{ a }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="filter-group">
+      <label for="f_status">Status</label>
+      <select id="f_status" name="status">
+        <option value="">All</option>
+        {% for s in filter_options.statuses %}
+        <option value="{{ s }}" {% if filters.status == s %}selected{% endif %}>{{ s }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="filter-group">
+      <label for="f_provider">Provider</label>
+      <select id="f_provider" name="provider">
+        <option value="">All</option>
+        {% for p in filter_options.providers %}
+        <option value="{{ p }}" {% if filters.provider == p %}selected{% endif %}>{{ p }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="filter-group">
+      <label for="f_model">Model</label>
+      <select id="f_model" name="model">
+        <option value="">All</option>
+        {% for m in filter_options.models %}
+        <option value="{{ m }}" {% if filters.model == m %}selected{% endif %}>{{ m }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="btn">Apply</button>
+    <a href="{{ request.path }}" class="btn btn-secondary">Reset</a>
+  </form>
+  {% endif %}
+
+  {% block content %}{% endblock %}
+</main>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

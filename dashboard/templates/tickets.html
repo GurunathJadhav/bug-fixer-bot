@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Tickets — Bug Fixer Bot{% endblock %}
+{% block content %}
+<div class="charts-grid">
+  <div class="card">
+    <h3 style="margin-top:0;">Pipeline Funnel</h3>
+    <div class="chart-box"><canvas id="funnelChart"></canvas><div id="funnelEmpty" class="chart-empty">No funnel data.</div></div>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0;">By Status</h3>
+    <div class="chart-box"><canvas id="statusChart"></canvas><div id="statusEmpty" class="chart-empty">No status data.</div></div>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0;">By Application</h3>
+    <div class="chart-box"><canvas id="appChart"></canvas><div id="appEmpty" class="chart-empty">No application data.</div></div>
+  </div>
+</div>
+
+<div class="card">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+    <h3 style="margin:0;">Tickets ({{ data.tickets|length }})</h3>
+    <div style="display:flex; gap:8px;">
+      <form method="get" style="display:flex; gap:6px; margin:0;">
+        <input type="text" name="q" value="{{ filters.q }}" placeholder="Search key or summary..." style="padding:7px 10px; border-radius:8px; border:1px solid var(--border); background:var(--surface-2); color:var(--text);">
+        <button type="submit" class="btn btn-secondary">Search</button>
+      </form>
+      <a class="btn" href="{{ url_for('export_csv', dataset='tickets', **filters.to_dict()) }}">Export CSV</a>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Key</th><th>Application</th><th>Summary</th><th>Severity</th><th>Status</th><th>Verdict</th><th>Received</th></tr></thead>
+      <tbody>
+        {% for t in data.tickets %}
+        <tr>
+          <td><a href="{{ url_for('ticket_detail', jira_key=t.jira_key) }}">{{ t.jira_key }}</a></td>
+          <td>{{ t.application }}</td>
+          <td>{{ t.summary }}</td>
+          <td>{{ t.severity or '-' }}</td>
+          <td><span class="badge {{ t.status }}">{{ t.status }}</span></td>
+          <td>{{ t.verdict or '-' }}</td>
+          <td>{{ t.received_at }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" style="color:var(--muted);">No tickets match the current filters.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  renderChart("funnelChart", "funnelEmpty", {
+    type: "bar",
+    data: { labels: {{ data.funnel.labels|tojson }}, datasets: [{ label: "Tickets", data: {{ data.funnel['values']|tojson }} }] }
+  });
+  renderChart("statusChart", "statusEmpty", {
+    type: "pie",
+    data: { labels: {{ data.status_pie.labels|tojson }}, datasets: [{ data: {{ data.status_pie['values']|tojson }} }] }
+  }, function(st) { window.location.href = "{{ url_for('tickets') }}?status=" + encodeURIComponent(st); });
+  renderChart("appChart", "appEmpty", {
+    type: "bar",
+    data: { labels: {{ data.by_app.labels|tojson }}, datasets: [{ label: "Tickets", data: {{ data.by_app['values']|tojson }} }] }
+  }, function(app) { window.location.href = "{{ url_for('tickets') }}?application=" + encodeURIComponent(app); });
+</script>
+{% endblock %}

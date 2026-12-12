@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% set show_filters = false %}
+{% block title %}Tokens &amp; Settings — Bug Fixer Bot{% endblock %}
+{% block content %}
+<div class="card" style="margin-bottom:16px;">
+  <h2 style="margin-top:0;">Dynamic Tokens &amp; Settings</h2>
+  <p style="color:var(--muted); margin-bottom:12px;">
+    Configure Jira, GitHub, and LLM provider tokens directly in the dashboard.
+    Secrets are encrypted with Fernet before being stored in the database and are never displayed in plaintext after saving.
+  </p>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in messages %}
+      <div class="flash" style="{% if cat == 'ok' %}background:rgba(34,197,94,0.15); border-color:var(--ok);{% endif %}">{{ msg }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  {% if not can_write %}
+  <div class="flash">
+    Read-only mode: set <code>TURSO_WRITE_TOKEN</code> and <code>SETTINGS_ENCRYPTION_KEY</code> in Vercel environment variables to save tokens from the dashboard.
+  </div>
+  {% endif %}
+
+  <form method="post" action="{{ url_for('settings') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="action" value="save">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Setting</th><th>Status</th><th>Current Value (Masked)</th><th>New Value</th><th>Updated</th></tr>
+        </thead>
+        <tbody>
+          {% for f in fields %}
+          <tr>
+            <td><strong>{{ f.label }}</strong><br><code style="font-size:0.75rem; color:var(--muted);">{{ f.key }}</code></td>
+            <td><span class="badge {% if f.configured %}ok{% else %}warn{% endif %}">{{ 'Configured' if f.configured else 'Not set' }}</span></td>
+            <td><code>{{ f.display_val or '-' }}</code></td>
+            <td>
+              <input
+                type="{{ 'password' if f.is_secret else 'text' }}"
+                name="{{ f.key }}"
+                placeholder="{{ 'Leave blank to keep current' if f.configured and f.is_secret else f.placeholder }}"
+                value="{{ '' if f.is_secret else f.display_val }}"
+                autocomplete="off"
+                style="width:100%; min-width:240px; padding:7px 10px; border-radius:8px; border:1px solid var(--border); background:var(--surface-2); color:var(--text);"
+              >
+            </td>
+            <td style="font-size:0.78rem; color:var(--muted);">{{ f.updated_at or '-' }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div style="margin-top:16px; display:flex; gap:10px;">
+      <button type="submit" class="btn" {% if not can_write %}disabled{% endif %}>Save Encrypted Settings</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

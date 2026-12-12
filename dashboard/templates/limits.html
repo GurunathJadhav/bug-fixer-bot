@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Rate Limits — Bug Fixer Bot{% endblock %}
+{% block content %}
+<div class="kpi-grid">
+  {% for g in data.gauges %}
+  <div class="card">
+    <div class="kpi-label">{{ g.provider }} / {{ g.model }}</div>
+    <div class="kpi-value" style="font-size:1.3rem;">{{ "{:,}".format(g.tokens) }} / {{ "{:,}".format(g.tpd_limit) }} tok</div>
+    <div class="progress-track" style="margin:8px 0;"><div class="progress-fill" style="width:{{ g.tpd_pct }}%;"></div></div>
+    <div style="font-size:0.8rem; color:var(--muted);">Requests: {{ g.requests }} | Limit Hits: <strong>{{ g.hits }}</strong></div>
+  </div>
+  {% else %}
+  <div class="card"><div class="kpi-label">Rate Limits</div><div style="color:var(--muted); margin-top:8px;">No rate-limit usage recorded yet.</div></div>
+  {% endfor %}
+</div>
+
+<div class="card" style="margin-bottom:20px;">
+  <h3 style="margin-top:0;">Limit Hits Heatmap (Hourly)</h3>
+  <div class="chart-box"><canvas id="hitChart"></canvas><div id="hitEmpty" class="chart-empty">No rate-limit hits recorded.</div></div>
+</div>
+
+<div class="card">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+    <h3 style="margin:0;">Limit Usage Log</h3>
+    <a class="btn" href="{{ url_for('export_csv', dataset='limits', **filters.to_dict()) }}">Export CSV</a>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Provider</th><th>Model</th><th>Window Start</th><th>Type</th><th>Requests</th><th>Tokens</th><th>Hit Limit</th></tr></thead>
+      <tbody>
+        {% for r in data.rows %}
+        <tr><td>{{ r.provider }}</td><td>{{ r.model }}</td><td>{{ r.window_start }}</td><td>{{ r.window_type }}</td><td>{{ r.requests }}</td><td>{{ r.tokens }}</td><td>{{ 'YES' if r.hit_limit else 'No' }}</td></tr>
+        {% else %}<tr><td colspan="7" style="color:var(--muted);">No limit windows recorded.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  renderChart("hitChart", "hitEmpty", {
+    type: "bar",
+    data: { labels: {{ data.heatmap.labels|tojson }}, datasets: [{ label: "Limit Hits", data: {{ data.heatmap['values']|tojson }} }] }
+  });
+</script>
+{% endblock %}

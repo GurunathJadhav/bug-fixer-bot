@@ -1,0 +1,19 @@
+# Map Jira "application name" (lowercased/normalized) to target repository settings.
+apps:
+  sample-api:
+    repo: owner/sample-api
+    base_branch: develop
+    install_command: pip install -r requirements.txt
+    test_command: pytest -q
+    protected_paths:
+      - .github/workflows/
+      - .env
+      - auth/
+      - secrets/
+      - poetry.lock
+      - package-lock.json
+      - requirements.txt
+    allowed_paths:
+      - src/
+      - app/
+      - tests/

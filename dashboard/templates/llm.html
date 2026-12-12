@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}LLM Usage — Bug Fixer Bot{% endblock %}
+{% block content %}
+<div class="kpi-grid">
+  <div class="card"><div class="kpi-label">Total Calls</div><div class="kpi-value">{{ data.metrics.total_calls }}</div></div>
+  <div class="card"><div class="kpi-label">Total Tokens</div><div class="kpi-value">{{ "{:,}".format(data.metrics.total_tokens) }}</div></div>
+  <div class="card"><div class="kpi-label">Error Rate</div><div class="kpi-value">{{ data.metrics.error_rate }}%</div></div>
+  <div class="card"><div class="kpi-label">Fallback Rate</div><div class="kpi-value">{{ data.metrics.fallback_rate }}%</div></div>
+  <div class="card"><div class="kpi-label">Tokens / Ticket</div><div class="kpi-value">{{ "{:,}".format(data.metrics.tokens_per_ticket|int) }}</div></div>
+  <div class="card"><div class="kpi-label">Tokens / Fix</div><div class="kpi-value">{{ "{:,}".format(data.metrics.tokens_per_fix|int) }}</div></div>
+</div>
+
+<div class="charts-grid">
+  <div class="card"><h3 style="margin-top:0;">Tokens / Day by Model (Click Model)</h3><div class="chart-box"><canvas id="stackedChart"></canvas><div id="stackedEmpty" class="chart-empty">No LLM token data.</div></div></div>
+  <div class="card"><h3 style="margin-top:0;">Tokens by Role</h3><div class="chart-box"><canvas id="rolePie"></canvas><div id="roleEmpty" class="chart-empty">No role data.</div></div></div>
+  <div class="card"><h3 style="margin-top:0;">Avg Latency (ms)</h3><div class="chart-box"><canvas id="latLine"></canvas><div id="latEmpty" class="chart-empty">No latency data.</div></div></div>
+</div>
+
+<div class="card">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+    <h3 style="margin:0;">Recent LLM Calls ({{ data.calls|length }})</h3>
+    <a class="btn" href="{{ url_for('export_csv', dataset='llm_calls', **filters.to_dict()) }}">Export CSV</a>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Run</th><th>Role</th><th>Provider</th><th>Model</th><th>In</th><th>Out</th><th>Latency</th><th>Status</th><th>Fallback</th></tr></thead>
+      <tbody>
+        {% for c in data.calls %}
+        <tr><td>{{ c.run_id }}</td><td>{{ c.role }}</td><td>{{ c.provider }}</td><td><a href="{{ url_for('llm_usage', model=c.model) }}">{{ c.model }}</a></td><td>{{ c.input_tokens }}</td><td>{{ c.output_tokens }}</td><td>{{ c.latency_ms }}ms</td><td><span class="badge {{ c.status }}">{{ c.status }}</span></td><td>{{ 'Yes' if c.was_fallback else 'No' }}</td></tr>
+        {% else %}<tr><td colspan="9" style="color:var(--muted);">No LLM calls match filters.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  renderChart("stackedChart", "stackedEmpty", {
+    type: "bar",
+    data: { labels: {{ data.stacked.labels|tojson }}, datasets: {{ data.stacked.datasets|tojson }} },
+    options: { scales: { x: { stacked: true, ticks: { color: "#94a3b8" } }, y: { stacked: true, ticks: { color: "#94a3b8" }, beginAtZero: true } } }
+  }, function(_day, modelName) {
+    if (modelName) window.location.href = "{{ url_for('llm_usage') }}?model=" + encodeURIComponent(modelName);
+  });
+  renderChart("rolePie", "roleEmpty", { type: "pie", data: { labels: {{ data.by_role.labels|tojson }}, datasets: [{ data: {{ data.by_role['values']|tojson }} }] } });
+  renderChart("latLine", "latEmpty", { type: "line", data: { labels: {{ data.latency.labels|tojson }}, datasets: [{ label: "Latency (ms)", data: {{ data.latency['values']|tojson }} }] } });
+</script>
+{% endblock %}

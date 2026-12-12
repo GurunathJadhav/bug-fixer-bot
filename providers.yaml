@@ -1,0 +1,70 @@
+# Provider definitions and per-model free-tier rate limits.
+# Note: Groq free tier is ~8K TPM per model; we budget ~6K tokens/call including reasoning output.
+providers:
+  groq:
+    type: openai_compatible
+    base_url: https://api.groq.com/openai/v1
+    api_key_env: GROQ_API_KEY
+    models:
+      openai/gpt-oss-20b:
+        context_window: 131072
+        rpm: 30
+        rpd: 1000
+        tpm: 8000
+        tpd: 200000
+        supports_images: false
+      openai/gpt-oss-120b:
+        context_window: 131072
+        rpm: 30
+        rpd: 1000
+        tpm: 8000
+        tpd: 200000
+        supports_images: false
+      qwen/qwen3.8-27b:
+        context_window: 131072
+        rpm: 30
+        rpd: 1000
+        tpm: 6000
+        tpd: 100000
+        supports_images: false
+      meta-llama/llama-prompt-guard-2-86m:
+        context_window: 512
+        rpm: 30
+        rpd: 1000
+        tpm: 8000
+        tpd: 200000
+        supports_images: false
+
+  cloudflare_workers_ai:
+    type: openai_compatible
+    # Free tier: ~10,000 Neurons/day; some heavy models require paid plan.
+    base_url_template: "https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/v1"
+    account_id_env: CLOUDFLARE_ACCOUNT_ID
+    api_key_env: CLOUDFLARE_API_TOKEN
+    models:
+      "@cf/meta/llama-3.1-8b-instruct":
+        context_window: 8192
+        rpm: 30
+        rpd: 500
+        tpm: 8000
+        tpd: 100000
+        supports_images: false
+      "@cf/meta/llama-3.3-70b-instruct-fp8-fast":
+        context_window: 24000
+        rpm: 20
+        rpd: 200
+        tpm: 8000
+        tpd: 50000
+        supports_images: false
+
+  local_llama_cpp:
+    type: local_llama_cpp
+    gguf_path_env: LOCAL_GGUF_PATH
+    models:
+      local-gguf:
+        context_window: 8192
+        rpm: 60
+        rpd: 10000
+        tpm: 100000
+        tpd: 1000000
+        supports_images: false

@@ -1,0 +1,22 @@
+# Agentflow
+.agentflow/.write.lock
+.agentflow/scripts/__pycache__/
+*.pyc
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Environment & Local DB / Buffers
+.env
+*.db
+*.sqlite
+*.sqlite3
+db_buffer.json
+tmp_repos/

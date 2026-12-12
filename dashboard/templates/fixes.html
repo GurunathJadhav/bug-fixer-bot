@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Fixes &amp; PRs — Bug Fixer Bot{% endblock %}
+{% block content %}
+<div class="charts-grid">
+  <div class="card"><h3 style="margin-top:0;">PR Status</h3><div class="chart-box"><canvas id="prPie"></canvas><div id="prPieEmpty" class="chart-empty">No PRs yet.</div></div></div>
+  <div class="card"><h3 style="margin-top:0;">Merge Rate Trend (%)</h3><div class="chart-box"><canvas id="mergeLine"></canvas><div id="mergeEmpty" class="chart-empty">No trend data.</div></div></div>
+  <div class="card"><h3 style="margin-top:0;">Lines Changed Histogram</h3><div class="chart-box"><canvas id="histChart"></canvas><div id="histEmpty" class="chart-empty">No line stats.</div></div></div>
+  <div class="card"><h3 style="margin-top:0;">Review Outcomes</h3><div class="chart-box"><canvas id="revBar"></canvas><div id="revEmpty" class="chart-empty">No review outcomes.</div></div></div>
+</div>
+
+<div class="card">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+    <h3 style="margin:0;">Fixes ({{ data.fixes|length }})</h3>
+    <a class="btn" href="{{ url_for('export_csv', dataset='fixes', **filters.to_dict()) }}">Export CSV</a>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>ID</th><th>Ticket</th><th>Branch</th><th>PR State</th><th>+/-</th><th>Loops</th><th>Review</th><th>PR</th></tr></thead>
+      <tbody>
+        {% for fx in data.fixes %}
+        <tr>
+          <td><a href="{{ url_for('fix_detail', fix_id=fx.id) }}">#{{ fx.id }}</a></td>
+          <td><a href="{{ url_for('ticket_detail', jira_key=fx.ticket_key) }}">{{ fx.ticket_key }}</a></td>
+          <td><code>{{ fx.branch }}</code></td>
+          <td><span class="badge {{ fx.pr_state }}">{{ fx.pr_state }}</span></td>
+          <td>+{{ fx.lines_added }} / -{{ fx.lines_removed }}</td>
+          <td>{{ fx.loops }}</td>
+          <td>{{ fx.review_outcome or '-' }}</td>
+          <td>{% if fx.pr_url %}<a href="{{ fx.pr_url }}" target="_blank" rel="noopener">View PR</a>{% else %}-{% endif %}</td>
+        </tr>
+        {% else %}<tr><td colspan="8" style="color:var(--muted);">No fixes recorded.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  renderChart("prPie", "prPieEmpty", { type: "doughnut", data: { labels: {{ data.status_pie.labels|tojson }}, datasets: [{ data: {{ data.status_pie['values']|tojson }} }] } },
+    function(st) { window.location.href = "{{ url_for('fixes') }}?status=" + encodeURIComponent(st); });
+  renderChart("mergeLine", "mergeEmpty", { type: "line", data: { labels: {{ data.merge_trend.labels|tojson }}, datasets: [{ label: "Merge %", data: {{ data.merge_trend['values']|tojson }} }] } });
+  renderChart("histChart", "histEmpty", { type: "bar", data: { labels: {{ data.lines_hist.labels|tojson }}, datasets: [{ label: "Fixes", data: {{ data.lines_hist['values']|tojson }} }] } });
+  renderChart("revBar", "revEmpty", { type: "bar", data: { labels: {{ data.review_bar.labels|tojson }}, datasets: [{ label: "Count", data: {{ data.review_bar['values']|tojson }} }] } });
+</script>
+{% endblock %}

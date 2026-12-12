@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Runs &amp; Health — Bug Fixer Bot{% endblock %}
+{% block content %}
+<div class="card" style="margin-bottom:20px;">
+  <h3 style="margin-top:0;">Run Duration vs 25-Minute Cap (1500s)</h3>
+  <div class="chart-box"><canvas id="durChart"></canvas><div id="durEmpty" class="chart-empty">No completed runs yet.</div></div>
+</div>
+
+<div class="card" style="margin-bottom:20px;">
+  <h3 style="margin-top:0;">Recent Healthcheck Strip</h3>
+  <div class="strip">
+    {% for h in data.health_events %}
+    <div class="strip-item"><span class="badge {% if '=pass' in h.details %}pass{% elif '=fail' in h.details %}fail{% else %}warn{% endif %}">{{ h.details }}</span></div>
+    {% else %}<span style="color:var(--muted);">No healthcheck events logged yet.</span>{% endfor %}
+  </div>
+</div>
+
+<div class="card">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+    <h3 style="margin:0;">Per-Run Step Log ({{ data.steps|length }})</h3>
+    <a class="btn" href="{{ url_for('export_csv', dataset='runs', **filters.to_dict()) }}">Export Runs CSV</a>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Run ID</th><th>Step</th><th>Duration (ms)</th><th>Status</th><th>Error</th><th>Started</th></tr></thead>
+      <tbody>
+        {% for s in data.steps %}
+        <tr><td>{{ s.run_id }}</td><td>{{ s.name }}</td><td>{{ s.duration_ms }}</td><td><span class="badge {{ s.status }}">{{ s.status }}</span></td><td>{{ s.error_summary or '-' }}</td><td>{{ s.started_at }}</td></tr>
+        {% else %}<tr><td colspan="6" style="color:var(--muted);">No steps logged yet.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  renderChart("durChart", "durEmpty", {
+    type: "line",
+    data: {
+      labels: {{ data.duration_chart.labels|tojson }},
+      datasets: [
+        { label: "Duration (s)", data: {{ data.duration_chart['values']|tojson }} },
+        { label: "25m Cap (1500s)", data: {{ data.duration_chart.labels|tojson }}.map(() => 1500), borderDash: [6, 6] }
+      ]
+    }
+  });
+</script>
+{% endblock %}

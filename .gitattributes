@@ -1,0 +1,3 @@
+# Agentflow multi-agent merge safety
+agentflow_output/ARCHIVE.md merge=union
+agentflow_output/NOTES.md merge=union
