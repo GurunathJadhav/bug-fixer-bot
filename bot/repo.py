@@ -78,7 +78,8 @@ class RepoManager:
             raise RuntimeError(f"Failed to create branch {branch_name} from {base_branch}: {res.stderr}")
 
     def apply_diff(self, unified_diff: str) -> tuple[bool, str]:
-        res = self._run_git(["apply", "--whitespace=nowarn", "-"], input_text=unified_diff)
+        patch = unified_diff if unified_diff.endswith("\n") else unified_diff + "\n"
+        res = self._run_git(["apply", "--recount", "--whitespace=nowarn", "-"], input_text=patch)
         if res.returncode != 0:
             return False, (res.stderr or res.stdout).strip()[:400]
         return True, "applied"
