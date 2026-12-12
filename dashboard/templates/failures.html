@@ -32,7 +32,9 @@
 {% endblock %}
 {% block scripts %}
 <script>
-  renderChart("reasonBar", "reasonEmpty", { type: "bar", data: { labels: {{ data.reasons.labels|tojson }}, datasets: [{ label: "Failures", data: {{ data.reasons['values']|tojson }} }] } });
-  renderChart("failLine", "failEmpty", { type: "line", data: { labels: {{ data.over_time.labels|tojson }}, datasets: [{ label: "Failures", data: {{ data.over_time['values']|tojson }} }] } });
+  renderChart("reasonBar", "reasonEmpty", { type: "bar", data: { labels: {{ data.reasons.labels|tojson }}, datasets: [{ label: "Failures", data: {{ data.reasons['values']|tojson }} }] } },
+    function(reason) { openDrilldownModal("Failures by Reason", "failures", "", reason); });
+  renderChart("failLine", "failEmpty", { type: "line", data: { labels: {{ data.over_time.labels|tojson }}, datasets: [{ label: "Failures", data: {{ data.over_time['values']|tojson }} }] } },
+    function(day) { openDrilldownModal("Failures on Day", "failures", "", day); });
 </script>
 {% endblock %}

@@ -54,14 +54,16 @@
   renderChart("funnelChart", "funnelEmpty", {
     type: "bar",
     data: { labels: {{ data.funnel.labels|tojson }}, datasets: [{ label: "Tickets", data: {{ data.funnel['values']|tojson }} }] }
+  }, function(stage) {
+    openDrilldownModal("Funnel Stage", "tickets", "", stage);
   });
   renderChart("statusChart", "statusEmpty", {
-    type: "pie",
+    type: "doughnut",
     data: { labels: {{ data.status_pie.labels|tojson }}, datasets: [{ data: {{ data.status_pie['values']|tojson }} }] }
-  }, function(st) { window.location.href = "{{ url_for('tickets') }}?status=" + encodeURIComponent(st); });
+  }, function(st) { openDrilldownModal("Tickets by Status", "tickets", "status", st); });
   renderChart("appChart", "appEmpty", {
     type: "bar",
     data: { labels: {{ data.by_app.labels|tojson }}, datasets: [{ label: "Tickets", data: {{ data.by_app['values']|tojson }} }] }
-  }, function(app) { window.location.href = "{{ url_for('tickets') }}?application=" + encodeURIComponent(app); });
+  }, function(app) { openDrilldownModal("Tickets by Project", "tickets", "app", app); });
 </script>
 {% endblock %}

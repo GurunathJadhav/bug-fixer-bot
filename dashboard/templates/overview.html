@@ -35,14 +35,14 @@
     type: "doughnut",
     data: { labels: {{ data.outcomes.labels|tojson }}, datasets: [{ data: {{ data.outcomes['values']|tojson }} }] }
   }, function(label) {
-    window.location.href = "{{ url_for('tickets') }}?status=" + encodeURIComponent(label);
+    openDrilldownModal("Ticket Outcomes", "tickets", "status", label);
   });
 
   renderChart("perDayChart", "perDayEmpty", {
     type: "bar",
     data: { labels: {{ data.per_day.labels|tojson }}, datasets: [{ label: "Tickets", data: {{ data.per_day['values']|tojson }} }] }
   }, function(day) {
-    window.location.href = "{{ url_for('tickets') }}?date_from=" + encodeURIComponent(day) + "&date_to=" + encodeURIComponent(day);
+    openDrilldownModal("Tickets on Day", "tickets", "day", day);
   });
 </script>
 {% endblock %}

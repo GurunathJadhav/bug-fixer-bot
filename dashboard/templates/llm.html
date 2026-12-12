@@ -38,11 +38,13 @@
   renderChart("stackedChart", "stackedEmpty", {
     type: "bar",
     data: { labels: {{ data.stacked.labels|tojson }}, datasets: {{ data.stacked.datasets|tojson }} },
-    options: { scales: { x: { stacked: true, ticks: { color: "#94a3b8" } }, y: { stacked: true, ticks: { color: "#94a3b8" }, beginAtZero: true } } }
+    options: { scales: { x: { stacked: true, ticks: { color: "#94a3b8" }, grid: { display: false } }, y: { stacked: true, ticks: { color: "#94a3b8" }, grid: { color: "rgba(148,163,184,0.10)" }, beginAtZero: true } } }
   }, function(_day, modelName) {
-    if (modelName) window.location.href = "{{ url_for('llm_usage') }}?model=" + encodeURIComponent(modelName);
+    openDrilldownModal("LLM Calls by Model", "llm", "model", modelName, modelName);
   });
-  renderChart("rolePie", "roleEmpty", { type: "pie", data: { labels: {{ data.by_role.labels|tojson }}, datasets: [{ data: {{ data.by_role['values']|tojson }} }] } });
-  renderChart("latLine", "latEmpty", { type: "line", data: { labels: {{ data.latency.labels|tojson }}, datasets: [{ label: "Latency (ms)", data: {{ data.latency['values']|tojson }} }] } });
+  renderChart("rolePie", "roleEmpty", { type: "doughnut", data: { labels: {{ data.by_role.labels|tojson }}, datasets: [{ data: {{ data.by_role['values']|tojson }} }] } },
+    function(roleName) { openDrilldownModal("LLM Calls by Role", "llm", "", roleName); });
+  renderChart("latLine", "latEmpty", { type: "line", data: { labels: {{ data.latency.labels|tojson }}, datasets: [{ label: "Latency (ms)", data: {{ data.latency['values']|tojson }} }] } },
+    function(day) { openDrilldownModal("LLM Latency on Day", "llm", "day", day); });
 </script>
 {% endblock %}

@@ -37,9 +37,12 @@
 {% block scripts %}
 <script>
   renderChart("prPie", "prPieEmpty", { type: "doughnut", data: { labels: {{ data.status_pie.labels|tojson }}, datasets: [{ data: {{ data.status_pie['values']|tojson }} }] } },
-    function(st) { window.location.href = "{{ url_for('fixes') }}?status=" + encodeURIComponent(st); });
-  renderChart("mergeLine", "mergeEmpty", { type: "line", data: { labels: {{ data.merge_trend.labels|tojson }}, datasets: [{ label: "Merge %", data: {{ data.merge_trend['values']|tojson }} }] } });
-  renderChart("histChart", "histEmpty", { type: "bar", data: { labels: {{ data.lines_hist.labels|tojson }}, datasets: [{ label: "Fixes", data: {{ data.lines_hist['values']|tojson }} }] } });
-  renderChart("revBar", "revEmpty", { type: "bar", data: { labels: {{ data.review_bar.labels|tojson }}, datasets: [{ label: "Count", data: {{ data.review_bar['values']|tojson }} }] } });
+    function(st) { openDrilldownModal("PRs by Status", "fixes", "status", st); });
+  renderChart("mergeLine", "mergeEmpty", { type: "line", data: { labels: {{ data.merge_trend.labels|tojson }}, datasets: [{ label: "Merge %", data: {{ data.merge_trend['values']|tojson }} }] } },
+    function(day) { openDrilldownModal("Fixes & PRs", "fixes", "", day); });
+  renderChart("histChart", "histEmpty", { type: "bar", data: { labels: {{ data.lines_hist.labels|tojson }}, datasets: [{ label: "Fixes", data: {{ data.lines_hist['values']|tojson }} }] } },
+    function(bucket) { openDrilldownModal("Lines Changed Bucket", "fixes", "", bucket); });
+  renderChart("revBar", "revEmpty", { type: "bar", data: { labels: {{ data.review_bar.labels|tojson }}, datasets: [{ label: "Count", data: {{ data.review_bar['values']|tojson }} }] } },
+    function(rv) { openDrilldownModal("Review Outcome", "fixes", "", rv); });
 </script>
 {% endblock %}

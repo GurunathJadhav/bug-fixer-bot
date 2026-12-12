@@ -41,6 +41,8 @@
   renderChart("hitChart", "hitEmpty", {
     type: "bar",
     data: { labels: {{ data.heatmap.labels|tojson }}, datasets: [{ label: "Limit Hits", data: {{ data.heatmap['values']|tojson }} }] }
+  }, function(hour) {
+    openDrilldownModal("Rate Limit Hits", "limits", "", hour);
   });
 </script>
 {% endblock %}

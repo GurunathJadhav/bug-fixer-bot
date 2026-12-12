@@ -43,6 +43,8 @@
         { label: "25m Cap (1500s)", data: {{ data.duration_chart.labels|tojson }}.map(() => 1500), borderDash: [6, 6] }
       ]
     }
+  }, function(runId) {
+    openDrilldownModal("Run Details", "runs", "", runId);
   });
 </script>
 {% endblock %}

@@ -310,6 +310,54 @@ def create_app(
             headers={"Content-Disposition": f"attachment; filename={dataset}.csv"},
         )
 
+    @app.route("/api/drilldown")
+    @login_required
+    def api_drilldown():
+        kind = request.args.get("kind", "tickets").strip()
+        label = request.args.get("label", "").strip()
+        series = request.args.get("series", "").strip()
+        f = _extract_filters()
+
+        if kind == "tickets":
+            if label and not f.status and request.args.get("by") == "status":
+                f.status = label
+            elif label and not f.application and request.args.get("by") == "app":
+                f.application = label
+            elif label and request.args.get("by") == "day":
+                f.date_from = label
+                f.date_to = label
+            rows = get_tickets_data(ro_db, f)["tickets"][:25]
+            return jsonify({"rows": rows, "page_url": url_for("tickets", **f.to_dict())})
+
+        if kind == "fixes":
+            if label and request.args.get("by") == "status":
+                f.status = label
+            rows = get_fixes_data(ro_db, f)["fixes"][:25]
+            return jsonify({"rows": rows, "page_url": url_for("fixes", **f.to_dict())})
+
+        if kind == "llm":
+            if series and request.args.get("by") == "model":
+                f.model = series
+            elif label and request.args.get("by") == "day":
+                f.date_from = label
+                f.date_to = label
+            rows = get_llm_usage_data(ro_db, f)["calls"][:25]
+            return jsonify({"rows": rows, "page_url": url_for("llm_usage", **f.to_dict())})
+
+        if kind == "limits":
+            rows = get_limits_data(ro_db, f, providers_yaml)["rows"][:25]
+            return jsonify({"rows": rows, "page_url": url_for("limits", **f.to_dict())})
+
+        if kind == "failures":
+            rows = get_failures_data(ro_db, f)["failed_runs"][:25]
+            return jsonify({"rows": rows, "page_url": url_for("failures", **f.to_dict())})
+
+        if kind == "runs":
+            rows = get_runs_and_health_data(ro_db)["runs"][:25]
+            return jsonify({"rows": rows, "page_url": url_for("runs", **f.to_dict())})
+
+        return jsonify({"rows": [], "page_url": url_for("overview")})
+
     @app.route("/settings", methods=["GET", "POST"])
     @login_required
     def settings():

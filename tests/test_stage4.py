@@ -168,6 +168,13 @@ def test_all_9_pages_filters_and_csv(seeded_app):
         assert csv_res.status_code == 200
         assert "text/csv" in csv_res.content_type
 
+    # Drill-down modal API verification
+    for kind in ["tickets", "fixes", "llm", "limits", "failures", "runs"]:
+        dd = client.get(f"/api/drilldown?kind={kind}")
+        assert dd.status_code == 200
+        payload = dd.get_json()
+        assert "rows" in payload and "page_url" in payload
+
     # Vercel entrypoint import check
     from dashboard.api.index import app as vercel_app
 
