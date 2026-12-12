@@ -469,13 +469,13 @@ def create_app(
                 k_val = k_val.strip()
                 if r_val and p_val and m_val:
                     roles_cfg[r_val] = {"provider": p_val, "model": m_val}
-                if k_val and p_val:
-                    if p_val == "groq":
+                if k_val:
+                    if r_val:
+                        llm_keys[f"ROLE_{r_val.upper()}_API_KEY"] = k_val
+                    if p_val == "groq" and "GROQ_API_KEY" not in llm_keys:
                         llm_keys["GROQ_API_KEY"] = k_val
-                    elif p_val == "cloudflare_workers_ai":
+                    elif p_val == "cloudflare_workers_ai" and "CLOUDFLARE_API_TOKEN" not in llm_keys:
                         llm_keys["CLOUDFLARE_API_TOKEN"] = k_val
-                    else:
-                        llm_keys[f"{p_val.upper()}_API_KEY"] = k_val
 
             gh_tok = request.form.get("gh_token", "").strip()
             gh_tok_enc = encrypt_value(gh_tok, enc_secret) if gh_tok else existing.get("gh_token_enc")

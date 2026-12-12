@@ -62,6 +62,7 @@ class RoleTarget(BaseModel):
     provider: str
     model: str
     reasoning_effort: str | None = None
+    api_key: str | None = None
 
 
 class BotConfig(BaseModel):

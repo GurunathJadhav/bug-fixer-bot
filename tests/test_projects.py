@@ -132,7 +132,7 @@ def test_create_project_dashboard_metrics_and_bot_overrides(
     assert edit_res.status_code == 200
     assert "orders-api" in edit_res.get_data(as_text=True)
 
-    # Dynamic "+ Add" LLM role/key rows check
+    # Dynamic "+ Add" LLM role/key rows check (4 distinct per-role keys)
     dyn_res = client.post(
         "/projects",
         data={
@@ -141,18 +141,30 @@ def test_create_project_dashboard_metrics_and_bot_overrides(
             "name": "dyn-api",
             "repo": "https://github.com/myorg/dyn-api",
             "base_branch": "develop",
-            "role_row_role[]": ["planner", "coder"],
-            "role_row_provider[]": ["groq", "cloudflare_workers_ai"],
-            "role_row_model[]": ["openai/gpt-oss-120b", "@cf/meta/llama-3.3-70b-instruct-fp8-fast"],
-            "role_row_api_key[]": ["gsk_dyn_123456789", "cf_dyn_987654321"],
+            "role_row_role[]": ["analyzer", "planner", "coder", "reviewer"],
+            "role_row_provider[]": ["groq", "groq", "groq", "groq"],
+            "role_row_model[]": [
+                "openai/gpt-oss-20b",
+                "openai/gpt-oss-120b",
+                "qwen/qwen3.8-27b",
+                "openai/gpt-oss-120b",
+            ],
+            "role_row_api_key[]": ["gsk_key_1", "gsk_key_2", "gsk_key_3", "gsk_key_4"],
         },
         follow_redirects=True,
     )
     assert dyn_res.status_code == 200
-    assert "gsk_dyn_123456789" not in dyn_res.get_data(as_text=True)
+    assert "gsk_key_1" not in dyn_res.get_data(as_text=True)
     proj_map2 = load_projects_into_config(cfg, db)
-    assert proj_map2["dyn-api"]["llm_api_keys"]["GROQ_API_KEY"] == "gsk_dyn_123456789"
-    assert proj_map2["dyn-api"]["llm_api_keys"]["CLOUDFLARE_API_TOKEN"] == "cf_dyn_987654321"
+    assert proj_map2["dyn-api"]["llm_api_keys"]["ROLE_ANALYZER_API_KEY"] == "gsk_key_1"
+    assert proj_map2["dyn-api"]["llm_api_keys"]["ROLE_PLANNER_API_KEY"] == "gsk_key_2"
+    assert proj_map2["dyn-api"]["llm_api_keys"]["ROLE_CODER_API_KEY"] == "gsk_key_3"
+    assert proj_map2["dyn-api"]["llm_api_keys"]["ROLE_REVIEWER_API_KEY"] == "gsk_key_4"
+
+    apply_project_overrides(cfg, proj_map2["dyn-api"])
+    assert cfg.roles["planner"][0].api_key == "gsk_key_2"
+    assert cfg.roles["coder"][0].api_key == "gsk_key_3"
+    assert cfg.roles["reviewer"][0].api_key == "gsk_key_4"
 
     gh_tok = apply_project_overrides(cfg, proj_map["orders-api"])
     assert gh_tok == "github_pat_orders_secret_1111"

@@ -118,7 +118,7 @@ class LLMClient:
         max_tokens: int,
     ) -> tuple[str, int, int]:
         base_url = pcfg.resolve_base_url()
-        api_key = pcfg.resolve_api_key()
+        api_key = target.api_key or pcfg.resolve_api_key()
         if not base_url or not api_key:
             raise RuntimeError(f"Provider {target.provider} is not configured")
 
@@ -211,7 +211,9 @@ class LLMClient:
         last_err: Exception | None = None
         for idx, target in enumerate(targets):
             pcfg = self.config.providers.get(target.provider)
-            if not pcfg or not pcfg.is_configured():
+            if not pcfg:
+                continue
+            if not (target.api_key or pcfg.is_configured()):
                 continue
             spec = pcfg.models.get(target.model)
             if not spec:

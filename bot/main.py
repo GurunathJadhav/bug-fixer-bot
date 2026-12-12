@@ -93,10 +93,12 @@ def apply_project_overrides(config: BotConfig, proj: dict | None) -> str | None:
     roles_override = proj.get("llm_roles_json") or {}
     for role_name, target_data in roles_override.items():
         if isinstance(target_data, dict) and target_data.get("provider") and target_data.get("model"):
+            role_key = keys.get(f"ROLE_{role_name.upper()}_API_KEY")
             override_target = RoleTarget(
                 provider=str(target_data["provider"]),
                 model=str(target_data["model"]),
                 reasoning_effort=target_data.get("reasoning_effort"),
+                api_key=str(role_key) if role_key else None,
             )
             existing = [
                 t
