@@ -125,7 +125,7 @@ a:hover { text-decoration: underline; }
   gap: 16px;
   margin-bottom: 20px;
 }
-.chart-box { position: relative; min-height: 260px; }
+.chart-box { position: relative; height: 260px; min-height: 260px; }
 .chart-empty {
   display: none;
   align-items: center;
