@@ -33,6 +33,7 @@ strictness: balanced
 ## Recent Events (last 5)
 <!-- Chronological order: <compact-utc> <event-type> <id> <summary> -->
 - 2026-12-13T12:24Z ticket-create T-drilldown-all Created T-drilldown-all in ACTIVE.md
+- 2026-12-13T13:00Z ticket-done T-projects-empty-llm-rows Made LLM role override list empty by default until + Add LLM Role is clicked
 - 2026-12-13T12:52Z ticket-done T-projects-llm-roles Restored + Add LLM Role table, live model dropdown, role keys & Edit/Delete in ProjectsPage
 - 2026-12-13T12:45Z ticket-done T-brand-landing-nav Brand logo & app name now route to Landing Page (/) with Go to Dashboard CTA
 - 2026-12-13T12:37Z ticket-done T-ticket-detail-merged-fix Fixed TicketDetailPage blank screen, effective merged filter & ErrorBoundary (33/33 tests)

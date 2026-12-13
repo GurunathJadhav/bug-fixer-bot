@@ -57,13 +57,7 @@ export function ProjectsPage() {
   const [jiraToken, setJiraToken] = useState("");
   const [webhookUrl, setWebhookUrl] = useState("");
   const [webhookSecret, setWebhookSecret] = useState("");
-  const [llmRows, setLlmRows] = useState<LlmRow[]>([
-    { role: "analyzer", provider: "gemini", model: "gemini-2.5-flash-lite", api_key: "" },
-    { role: "planner", provider: "gemini", model: "gemini-2.5-flash", api_key: "" },
-    { role: "coder", provider: "gemini", model: "gemini-2.5-flash", api_key: "" },
-    { role: "reviewer", provider: "openrouter", model: "google/gemma-4-31b-it:free", api_key: "" },
-    { role: "helper", provider: "gemini", model: "gemini-2.5-flash-lite", api_key: "" },
-  ]);
+  const [llmRows, setLlmRows] = useState<LlmRow[]>([]);
   const [providerModels, setProviderModels] = useState<Record<string, string[]>>({});
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
@@ -120,6 +114,8 @@ export function ProjectsPage() {
           api_key: "",
         }))
       );
+    } else {
+      setLlmRows([]);
     }
   };
 
@@ -278,6 +274,11 @@ export function ProjectsPage() {
               <h3 style={{ margin: 0 }}>LLM Roles, Models &amp; Per-Role API Keys</h3>
               <button type="button" className="btn btn-secondary" onClick={addLlmRow}>+ Add LLM Role</button>
             </div>
+            {llmRows.length === 0 ? (
+              <p style={{ color: "var(--muted)", fontSize: "0.86rem", margin: "0 0 16px" }}>
+                No per-project LLM role overrides added. Click <strong>+ Add LLM Role</strong> to configure a role, provider, model, and key.
+              </p>
+            ) : (
             <div className="table-wrap" style={{ marginBottom: 16 }}>
               <table>
                 <thead>
@@ -328,6 +329,7 @@ export function ProjectsPage() {
                 </tbody>
               </table>
             </div>
+            )}
 
             <button type="submit" className="btn" disabled={!canWrite}>Save Project</button>
           </form>

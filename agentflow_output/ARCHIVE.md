@@ -23,3 +23,4 @@
 | T-ticket-detail-merged-fix | Fix TicketDetailPage Blank Screen, Effective Merged Status Filtering & React ErrorBoundary | 15m | 10m, ~11k | approved |
 | T-brand-landing-nav | Brand Logo & App Name Redirect to Landing Page (`/`) | 10m | 6m, ~6k | approved |
 | T-projects-llm-roles | Restore Dynamic LLM Roles, Models Dropdown, Per-Role API Keys & Edit/Delete in React ProjectsPage | 25m | 10m, ~11k | approved |
+| T-projects-empty-llm-rows | Empty LLM Role List by Default on Project Creation | 5m | 4m, ~4k | approved |
