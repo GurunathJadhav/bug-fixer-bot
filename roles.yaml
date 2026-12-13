@@ -21,7 +21,7 @@ roles:
     - provider: gemini
       model: gemini-2.5-flash
     - provider: openrouter
-      model: meta-llama/llama-3.3-70b-instruct:free
+      model: "nvidia/nemotron-3-ultra-550b-a55b:free"
     - provider: cloudflare_workers_ai
       model: "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
     - provider: local_llama_cpp
@@ -33,10 +33,10 @@ roles:
     - provider: groq
       model: openai/gpt-oss-120b
       reasoning_effort: medium
-    - provider: openrouter
-      model: qwen/qwen3-coder:free
     - provider: gemini
       model: gemini-2.5-flash
+    - provider: openrouter
+      model: "google/gemma-4-31b-it:free"
     - provider: cloudflare_workers_ai
       model: "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
     - provider: local_llama_cpp
@@ -47,10 +47,10 @@ roles:
     - provider: groq
       model: openai/gpt-oss-120b
       reasoning_effort: medium
+    - provider: openrouter
+      model: "nvidia/nemotron-3-ultra-550b-a55b:free"
     - provider: gemini
       model: gemini-2.5-flash
-    - provider: openrouter
-      model: meta-llama/llama-3.3-70b-instruct:free
     - provider: cloudflare_workers_ai
       model: "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
     - provider: local_llama_cpp

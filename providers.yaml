@@ -69,20 +69,34 @@ providers:
         tpm: 250000
         tpd: 1000000
         supports_images: true
+      gemini-2.5-flash-lite:
+        context_window: 1000000
+        rpm: 30
+        rpd: 1500
+        tpm: 250000
+        tpd: 1000000
+        supports_images: true
 
   openrouter:
     type: openai_compatible
     base_url: https://openrouter.ai/api/v1
     api_key_env: OPENROUTER_API_KEY
     models:
-      "qwen/qwen3-coder:free":
-        context_window: 262000
+      "google/gemma-4-31b-it:free":
+        context_window: 131072
         rpm: 20
         rpd: 200
         tpm: 40000
         tpd: 500000
         supports_images: false
-      "meta-llama/llama-3.3-70b-instruct:free":
+      "nvidia/nemotron-3-ultra-550b-a55b:free":
+        context_window: 131072
+        rpm: 20
+        rpd: 200
+        tpm: 40000
+        tpd: 500000
+        supports_images: false
+      "google/gemma-4-26b-a4b-it:free":
         context_window: 131072
         rpm: 20
         rpd: 200
