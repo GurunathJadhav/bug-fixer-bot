@@ -8,6 +8,7 @@ import os
 import re
 from pathlib import Path
 
+import httpx
 import yaml
 from flask import Flask, Response, abort, flash, jsonify, redirect, render_template, request, session, url_for
 
@@ -99,6 +100,10 @@ def create_app(
         ("GROQ_API_KEY", "Groq API Key", True, "gsk_..."),
         ("CLOUDFLARE_ACCOUNT_ID", "Cloudflare Account ID (Optional)", False, ""),
         ("CLOUDFLARE_API_TOKEN", "Cloudflare API Token (Optional)", True, ""),
+        ("GEMINI_API_KEY", "Google Gemini API Key (Optional Free Tier)", True, "AIza..."),
+        ("OPENROUTER_API_KEY", "OpenRouter API Key (Optional :free models)", True, "sk-or-..."),
+        ("BOT_GITHUB_REPO", "Bot GitHub Repo (for instant Jira hook trigger)", False, "GurunathJadhav/bug-fixer-bot"),
+        ("BOT_DISPATCH_TOKEN", "Bot Workflow Dispatch Token (Actions R/W)", True, "github_pat_..."),
         ("DRY_RUN", "Dry Run Mode (true / false)", False, "true"),
         ("MAX_LLM_CALLS_PER_TICKET", "Max LLM Calls Per Ticket", False, "20"),
         ("MAX_TOKENS_PER_TICKET", "Max Tokens Per Ticket", False, "60000"),
@@ -650,12 +655,74 @@ def create_app(
             return jsonify({"error": "Unauthorized"}), 401
 
         payload = request.get_json(silent=True) or {}
-        issue_key = str((payload.get("issue") or {}).get("key") or "")
+        issue = payload.get("issue") or {}
+        issue_key = str(issue.get("key") or "")
+        fields = issue.get("fields") or {}
+        assignee = fields.get("assignee") or {}
+
+        # Read bot settings for assignee matching & GitHub Actions workflow_dispatch
+        cfg_rows: dict[str, tuple[str, int]] = {}
+        try:
+            for r in ro_db.query("SELECT key, value_enc, is_secret FROM bot_settings"):
+                cfg_rows[str(r["key"])] = (str(r["value_enc"]), int(r.get("is_secret") or 0))
+        except Exception:
+            cfg_rows = {}
+
+        def _get_setting(k: str) -> str:
+            if k in cfg_rows:
+                val, is_sec = cfg_rows[k]
+                if is_sec:
+                    try:
+                        return decrypt_value(val, enc_secret)
+                    except Exception:
+                        return ""
+                return val
+            return os.getenv(k, "").strip()
+
+        if assignee:
+            bot_acc = _get_setting("BOT_ACCOUNT_ID")
+            bot_email = _get_setting("JIRA_EMAIL").lower()
+            ass_acc = str(assignee.get("accountId") or "")
+            ass_email = str(assignee.get("emailAddress") or "").lower()
+            if (bot_acc or bot_email) and ass_acc != bot_acc and (not bot_email or ass_email != bot_email):
+                return jsonify({"status": "ignored", "reason": "not assigned to bot"}), 202
+
+        dispatched = False
+        bot_repo = _get_setting("BOT_GITHUB_REPO")
+        dispatch_tok = _get_setting("BOT_DISPATCH_TOKEN") or _get_setting("GH_TOKEN")
+        dry_run_val = _get_setting("DRY_RUN") or "true"
+        if bot_repo and dispatch_tok:
+            try:
+                gh_resp = httpx.post(
+                    f"https://api.github.com/repos/{bot_repo}/actions/workflows/bot.yml/dispatches",
+                    headers={
+                        "Authorization": f"Bearer {dispatch_tok}",
+                        "Accept": "application/vnd.github+json",
+                    },
+                    json={"ref": "main", "inputs": {"dry_run": dry_run_val}},
+                    timeout=8.0,
+                )
+                dispatched = gh_resp.status_code in (200, 201, 204)
+            except Exception:
+                dispatched = False
+
         if s_store.can_write():
             s_store.execute(
                 "INSERT INTO events (type, ticket_key, details, created_at) VALUES (?, ?, ?, ?)",
-                ["jira_webhook", issue_key or None, f"Webhook received for {rows[0]['name']}", utc_now_iso()],
+                [
+                    "jira_webhook",
+                    issue_key or None,
+                    f"Webhook for {rows[0]['name']} (dispatched={dispatched})",
+                    utc_now_iso(),
+                ],
             )
-        return jsonify({"status": "accepted", "project": rows[0]["name"], "ticket_key": issue_key}), 202
+        return jsonify(
+            {
+                "status": "accepted",
+                "project": rows[0]["name"],
+                "ticket_key": issue_key,
+                "dispatched": dispatched,
+            }
+        ), 202
 
     return app

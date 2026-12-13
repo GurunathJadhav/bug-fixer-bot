@@ -57,6 +57,39 @@ providers:
         tpd: 50000
         supports_images: false
 
+  gemini:
+    type: openai_compatible
+    base_url: https://generativelanguage.googleapis.com/v1beta/openai
+    api_key_env: GEMINI_API_KEY
+    models:
+      gemini-2.5-flash:
+        context_window: 1000000
+        rpm: 15
+        rpd: 1500
+        tpm: 250000
+        tpd: 1000000
+        supports_images: true
+
+  openrouter:
+    type: openai_compatible
+    base_url: https://openrouter.ai/api/v1
+    api_key_env: OPENROUTER_API_KEY
+    models:
+      "qwen/qwen3-coder:free":
+        context_window: 262000
+        rpm: 20
+        rpd: 200
+        tpm: 40000
+        tpd: 500000
+        supports_images: false
+      "meta-llama/llama-3.3-70b-instruct:free":
+        context_window: 131072
+        rpm: 20
+        rpd: 200
+        tpm: 40000
+        tpd: 500000
+        supports_images: false
+
   local_llama_cpp:
     type: local_llama_cpp
     gguf_path_env: LOCAL_GGUF_PATH

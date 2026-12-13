@@ -100,15 +100,44 @@ def test_incoming_jira_webhook_auth_and_event_log(tmp_path: Path):
     )
     assert bad.status_code == 401
 
-    # Valid HMAC signature -> 202 and event logged
-    raw_payload = json.dumps({"issue": {"key": "HK-1"}}).encode("utf-8")
-    good = client.post(
-        "/hooks/jira/hook-app",
-        data=raw_payload,
-        content_type="application/json",
-        headers={"X-Hub-Signature-256": sign_payload(raw_payload, "my-jira-hook-secret")},
-    )
-    assert good.status_code == 202
-    events = db.execute("SELECT type, ticket_key FROM events WHERE type = 'jira_webhook'")
-    assert len(events) == 1
-    assert events[0]["ticket_key"] == "HK-1"
+    # Valid HMAC signature -> 202 and event logged + workflow_dispatch triggered
+    dispatched_urls: list[str] = []
+
+    class FakeResp:
+        status_code = 204
+
+    def fake_post(url: str, **_kw):
+        dispatched_urls.append(url)
+        return FakeResp()
+
+    import dashboard.app as dapp
+    old_post = dapp.httpx.post
+    dapp.httpx.post = fake_post  # type: ignore[assignment]
+    try:
+        client.application.config["TESTING"] = True
+        import os
+        os.environ["BOT_GITHUB_REPO"] = "GurunathJadhav/bug-fixer-bot"
+        os.environ["BOT_DISPATCH_TOKEN"] = "ghp_dispatch_test"
+
+        raw_payload = json.dumps(
+            {"issue": {"key": "HK-1", "fields": {"assignee": {"accountId": "bot-1"}}}}
+        ).encode("utf-8")
+        # Wait: BOT_ACCOUNT_ID not set, so assignee check passes or set it:
+        os.environ["BOT_ACCOUNT_ID"] = "bot-1"
+        good = client.post(
+            "/hooks/jira/hook-app",
+            data=raw_payload,
+            content_type="application/json",
+            headers={"X-Hub-Signature-256": sign_payload(raw_payload, "my-jira-hook-secret")},
+        )
+        assert good.status_code == 202
+        assert good.get_json()["dispatched"] is True
+        assert any("actions/workflows/bot.yml/dispatches" in u for u in dispatched_urls)
+        events = db.execute("SELECT type, ticket_key FROM events WHERE type = 'jira_webhook'")
+        assert len(events) == 1
+        assert events[0]["ticket_key"] == "HK-1"
+    finally:
+        dapp.httpx.post = old_post
+        os.environ.pop("BOT_GITHUB_REPO", None)
+        os.environ.pop("BOT_DISPATCH_TOKEN", None)
+        os.environ.pop("BOT_ACCOUNT_ID", None)
