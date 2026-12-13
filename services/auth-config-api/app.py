@@ -150,6 +150,7 @@ def create_auth_config_app(
                     "success_rate": p.get("success_rate", 0.0),
                     "tokens_used": p.get("tokens_used", 0),
                     "roles_cfg": p.get("roles_cfg", {}),
+                    "webhook_url": "" if g.is_demo else (p.get("webhook_url") or ""),
                     "jira_email": "" if g.is_demo else (p.get("jira_email") or ""),
                     "has_gh_token": False if g.is_demo else bool(p.get("gh_token_enc")),
                     "has_jira_token": False if g.is_demo else bool(p.get("jira_token_enc")),
@@ -190,6 +191,19 @@ def create_auth_config_app(
         wh_enc = encrypt_value(wh_sec, enc_secret) if wh_sec else str(prev.get("webhook_secret_enc") or "")
 
         roles_cfg = body.get("roles_cfg") or {}
+        role_keys_in = body.get("role_api_keys") or {}
+        prev_keys: dict[str, str] = {}
+        if prev.get("llm_api_keys_enc"):
+            try:
+                prev_keys = json.loads(decrypt_value(str(prev["llm_api_keys_enc"]), enc_secret))
+            except Exception:
+                prev_keys = {}
+        merged_keys = dict(prev_keys)
+        for rname, rkey in role_keys_in.items():
+            if str(rkey or "").strip():
+                merged_keys[f"ROLE_{str(rname).upper()}_API_KEY"] = str(rkey).strip()
+        keys_enc = encrypt_value(json.dumps(merged_keys), enc_secret) if merged_keys else ""
+
         now = utc_now_iso()
         s_store.execute(
             """
@@ -198,7 +212,7 @@ def create_auth_config_app(
                 gh_token_enc, jira_base_url, jira_email, jira_token_enc,
                 bot_account_id, webhook_url, webhook_secret_enc,
                 llm_api_keys_enc, llm_roles_json, created_at, updated_at
-            ) VALUES (?, ?, ?, '', '', ?, '', ?, ?, '', ?, ?, '', ?, ?, ?)
+            ) VALUES (?, ?, ?, '', '', ?, '', ?, ?, '', ?, ?, ?, ?, ?, ?)
             ON CONFLICT(name) DO UPDATE SET
                 repo=excluded.repo,
                 base_branch=excluded.base_branch,
@@ -207,12 +221,13 @@ def create_auth_config_app(
                 jira_token_enc=excluded.jira_token_enc,
                 webhook_url=excluded.webhook_url,
                 webhook_secret_enc=excluded.webhook_secret_enc,
+                llm_api_keys_enc=excluded.llm_api_keys_enc,
                 llm_roles_json=excluded.llm_roles_json,
                 updated_at=excluded.updated_at
             """,
             [
                 name, repo, base_branch, gh_enc, jira_email, jira_enc,
-                webhook_url, wh_enc, json.dumps(roles_cfg), str(prev.get("created_at") or now), now,
+                webhook_url, wh_enc, keys_enc, json.dumps(roles_cfg), str(prev.get("created_at") or now), now,
             ],
         )
         return jsonify({"status": "saved", "name": name})

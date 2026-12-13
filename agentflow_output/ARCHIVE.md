@@ -22,3 +22,4 @@
 | T-drilldown-all | Wire Clickable Drill-Down Modals & Backend Filters on All Charts Across All Pages | 30m | 12m, ~14k | approved |
 | T-ticket-detail-merged-fix | Fix TicketDetailPage Blank Screen, Effective Merged Status Filtering & React ErrorBoundary | 15m | 10m, ~11k | approved |
 | T-brand-landing-nav | Brand Logo & App Name Redirect to Landing Page (`/`) | 10m | 6m, ~6k | approved |
+| T-projects-llm-roles | Restore Dynamic LLM Roles, Models Dropdown, Per-Role API Keys & Edit/Delete in React ProjectsPage | 25m | 10m, ~11k | approved |

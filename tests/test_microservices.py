@@ -103,10 +103,18 @@ def test_microservices_auth_analytics_and_hooks(tmp_path: Path):
 
     save_proj = c_auth.post(
         "/api/projects",
-        json={"name": "mono-app", "repo": "o/r", "webhook_secret": "sec-123"},
+        json={
+            "name": "mono-app",
+            "repo": "o/r",
+            "webhook_secret": "sec-123",
+            "roles_cfg": {"coder": {"provider": "gemini", "model": "gemini-2.5-flash"}},
+            "role_api_keys": {"coder": "AIza-test-key"},
+        },
         headers=adm_hdr,
     )
     assert save_proj.status_code == 200
+    proj_list = c_auth.get("/api/projects", headers=adm_hdr).get_json()["projects"]
+    assert proj_list[0]["roles_cfg"]["coder"]["model"] == "gemini-2.5-flash"
 
     # Hooks microservice dispatches with ?secret=
     class FakeResp:
