@@ -13,3 +13,4 @@
 | T-stage9 | Separate /projects & /settings, + Add LLM Rows & Turso Batch Performance | 30m | 14m, ~18k | approved |
 | T-ui-polish | Modern Dashboard UI Overhaul — Typography, Design System, Navigation, Charts & Responsive Craft | 35m | 12m, ~14k | approved |
 | T-data-accuracy-charts | Fix KPI/Filter Accuracy (Open vs Merged PRs, Daily TPD) & Enrich Dashboard Charts | 35m | 14m, ~16k | approved |
+| T-auto-trigger-fix | Fix Jira Webhook Auto-Trigger, Query-Param Secret Support, Dispatch Diagnostics & Manual Trigger Button | 20m | 10m, ~11k | approved |

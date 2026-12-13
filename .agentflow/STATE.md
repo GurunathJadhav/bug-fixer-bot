@@ -28,10 +28,12 @@ strictness: balanced
 - in-review: none
 - blocked: none
 - next-ready: none
-- counts: backlog: 0, planning: 0, done: 11, cancelled: 0
+- counts: backlog: 0, planning: 0, done: 12, cancelled: 0
 
 ## Recent Events (last 5)
 <!-- Chronological order: <compact-utc> <event-type> <id> <summary> -->
+- 2026-12-13T10:47Z ticket-done T-auto-trigger-fix Fixed Jira webhook ?secret= auth, event logging & /api/trigger-bot (31/31 tests)
+- 2026-12-13T10:44Z ticket-create T-auto-trigger-fix Created auto-trigger fix ticket in ACTIVE.md
 - 2026-12-13T10:38Z ticket-done T-data-accuracy-charts Fixed PR Open/Merged counts, daily TPD, filters, and enriched all charts (31/31 tests)
 - 2026-12-13T10:33Z ticket-create T-data-accuracy-charts Created data accuracy & charts ticket in ACTIVE.md
 - 2026-12-13T09:14Z ticket-done T-ui-polish Completed modern UI overhaul (fonts, CSP, design system, templates, 30/30 tests)

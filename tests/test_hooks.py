@@ -136,6 +136,32 @@ def test_incoming_jira_webhook_auth_and_event_log(tmp_path: Path):
         events = db.execute("SELECT type, ticket_key FROM events WHERE type = 'jira_webhook'")
         assert len(events) == 1
         assert events[0]["ticket_key"] == "HK-1"
+
+        # Query-param ?secret= auth should also work
+        q_res = client.post(
+            "/hooks/jira/hook-app?secret=my-jira-hook-secret",
+            data=raw_payload,
+            content_type="application/json",
+        )
+        assert q_res.status_code == 202
+        assert q_res.get_json()["dispatched"] is True
+
+        # Unauthorized attempt should log jira_webhook_rejected event
+        bad_res = client.post("/hooks/jira/hook-app?secret=wrong", data=raw_payload, content_type="application/json")
+        assert bad_res.status_code == 401
+        rej = db.execute("SELECT type FROM events WHERE type = 'jira_webhook_rejected'")
+        assert len(rej) >= 1
+
+        # Manual trigger endpoint in /settings
+        set_html = client.get("/settings").get_data(as_text=True)
+        csrf3 = re.search(r'name="csrf_token"\s+value="([^"]+)"', set_html).group(1)
+        trig = client.post(
+            "/api/trigger-bot",
+            data={"csrf_token": csrf3},
+            follow_redirects=True,
+        )
+        assert trig.status_code == 200
+        assert "Triggered Bug Fixer Bot workflow" in trig.get_data(as_text=True)
     finally:
         dapp.httpx.post = old_post
         os.environ.pop("BOT_GITHUB_REPO", None)

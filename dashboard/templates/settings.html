@@ -52,9 +52,17 @@
         </tbody>
       </table>
     </div>
-    <div style="margin-top:16px; display:flex; gap:10px;">
+    <div style="margin-top:16px; display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
       <button type="submit" class="btn" {% if not can_write %}disabled{% endif %}>Save Encrypted Settings</button>
     </div>
+  </form>
+  <form method="post" action="{{ url_for('trigger_bot_now') }}" style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button type="submit" class="btn btn-secondary">Run Bot Now (Dispatch GitHub Workflow)</button>
+    <span style="font-size:0.82rem; color:var(--muted);">
+      For instant Jira auto-trigger: set <code>BOT_GITHUB_REPO</code> above and point Jira WebHook to
+      <code>/hooks/jira/&lt;project&gt;?secret=&lt;webhook_secret&gt;</code> (or <code>X-Webhook-Secret</code> header).
+    </span>
   </form>
 </div>
 {% endblock %}
