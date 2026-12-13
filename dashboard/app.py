@@ -282,12 +282,13 @@ def create_app(
     @app.route("/runs")
     @login_required
     def runs():
+        f = _extract_filters()
         return render_template(
             "runs.html",
             active_page="runs",
-            filters=_extract_filters(),
+            filters=f,
             filter_options=get_filter_options(ro_db),
-            data=get_runs_and_health_data(ro_db),
+            data=get_runs_and_health_data(ro_db, f),
         )
 
     @app.route("/export/<dataset>.csv")
@@ -305,7 +306,7 @@ def create_app(
         elif dataset == "failures":
             rows = get_failures_data(ro_db, f)["failed_tickets"]
         elif dataset == "runs":
-            rows = get_runs_and_health_data(ro_db)["runs"]
+            rows = get_runs_and_health_data(ro_db, f)["runs"]
         else:
             abort(404)
 
@@ -359,7 +360,7 @@ def create_app(
             return jsonify({"rows": rows, "page_url": url_for("failures", **f.to_dict())})
 
         if kind == "runs":
-            rows = get_runs_and_health_data(ro_db)["runs"][:25]
+            rows = get_runs_and_health_data(ro_db, f)["runs"][:25]
             return jsonify({"rows": rows, "page_url": url_for("runs", **f.to_dict())})
 
         return jsonify({"rows": [], "page_url": url_for("overview")})

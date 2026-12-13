@@ -99,7 +99,12 @@
 
     const labels = (config.data && config.data.labels) || [];
     const datasets = (config.data && config.data.datasets) || [];
-    const hasData = labels.length > 0 && datasets.some((ds) => (ds.data || []).some((v) => v > 0));
+    const isRadialType = config.type === "pie" || config.type === "doughnut";
+    const hasData =
+      labels.length > 0 &&
+      datasets.some((ds) =>
+        isRadialType ? (ds.data || []).some((v) => v > 0) : (ds.data || []).length > 0
+      );
 
     if (!hasData) {
       canvas.style.display = "none";

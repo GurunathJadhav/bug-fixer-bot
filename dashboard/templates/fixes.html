@@ -12,6 +12,7 @@
   <div class="card"><h3 style="margin-top:0;">Merge Rate Trend (%)</h3><div class="chart-box"><canvas id="mergeLine"></canvas><div id="mergeEmpty" class="chart-empty">No trend data.</div></div></div>
   <div class="card"><h3 style="margin-top:0;">Lines Changed Histogram</h3><div class="chart-box"><canvas id="histChart"></canvas><div id="histEmpty" class="chart-empty">No line stats.</div></div></div>
   <div class="card"><h3 style="margin-top:0;">Review Outcomes</h3><div class="chart-box"><canvas id="revBar"></canvas><div id="revEmpty" class="chart-empty">No review outcomes.</div></div></div>
+  <div class="card"><h3 style="margin-top:0;">Coder-Reviewer Loops</h3><div class="chart-box"><canvas id="loopsBar"></canvas><div id="loopsEmpty" class="chart-empty">No loop data.</div></div></div>
 </div>
 
 <div class="card">
@@ -50,5 +51,6 @@
     function(bucket) { openDrilldownModal("Lines Changed Bucket", "fixes", "", bucket); });
   renderChart("revBar", "revEmpty", { type: "bar", data: { labels: {{ data.review_bar.labels|tojson }}, datasets: [{ label: "Count", data: {{ data.review_bar['values']|tojson }} }] } },
     function(rv) { openDrilldownModal("Review Outcome", "fixes", "", rv); });
+  renderChart("loopsBar", "loopsEmpty", { type: "bar", data: { labels: {{ data.loops_bar.labels|tojson }}, datasets: [{ label: "Fixes", data: {{ data.loops_bar['values']|tojson }} }] } });
 </script>
 {% endblock %}

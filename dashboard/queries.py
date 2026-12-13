@@ -127,14 +127,23 @@ def get_projects_summary(db: ReadOnlyDB) -> list[dict[str, Any]]:
         p_tickets = [t for t in tickets if str(t["application"]).lower() == name.lower()]
         total = len(p_tickets)
         prs_opened = sum(
-            1 for t in p_tickets if t["jira_key"] in fix_by_key and fix_by_key[t["jira_key"]].get("pr_url")
+            1
+            for t in p_tickets
+            if t["jira_key"] in fix_by_key
+            and fix_by_key[t["jira_key"]].get("pr_url")
+            and fix_by_key[t["jira_key"]].get("pr_state") in {"open", "draft"}
         )
         prs_merged = sum(
             1
             for t in p_tickets
             if t["jira_key"] in fix_by_key and fix_by_key[t["jira_key"]].get("pr_state") == "merged"
         )
-        ok_cnt = sum(1 for t in p_tickets if t["status"] in {"pr_opened", "dry_run_fixed", "merged"})
+        ok_cnt = sum(
+            1
+            for t in p_tickets
+            if t["status"] in {"pr_opened", "dry_run_fixed", "merged"}
+            or fix_by_key.get(t["jira_key"], {}).get("pr_state") == "merged"
+        )
         toks = sum(tokens_by_key.get(t["jira_key"], 0) for t in p_tickets)
         try:
             roles_cfg = json.loads(str(p.get("llm_roles_json") or "{}"))
@@ -158,35 +167,76 @@ def get_projects_summary(db: ReadOnlyDB) -> list[dict[str, Any]]:
 def get_overview_data(db: ReadOnlyDB, f: GlobalFilters) -> dict[str, Any]:
     where, params = _build_ticket_where(f, "t")
     today_str = datetime.now(UTC).strftime("%Y-%m-%d")
+    llm_where, llm_params = _build_llm_where(f, "c")
+    if f.application:
+        tok_sql = (
+            f"SELECT COALESCE(SUM(c.input_tokens + c.output_tokens), 0) AS total "
+            f"FROM llm_calls c JOIN runs r ON r.run_id = c.run_id "
+            f"JOIN tickets t ON t.jira_key = r.ticket_key "
+            f"WHERE ({llm_where}) AND substr(c.created_at, 1, 10) = ? AND t.application = ?"
+        )
+        tok_params = [*llm_params, today_str, f.application]
+        prov_sql = (
+            f"SELECT c.provider, SUM(c.input_tokens + c.output_tokens) AS total "
+            f"FROM llm_calls c JOIN runs r ON r.run_id = c.run_id "
+            f"JOIN tickets t ON t.jira_key = r.ticket_key "
+            f"WHERE ({llm_where}) AND t.application = ? GROUP BY c.provider ORDER BY total DESC"
+        )
+        prov_params = [*llm_params, f.application]
+    else:
+        tok_sql = (
+            f"SELECT COALESCE(SUM(c.input_tokens + c.output_tokens), 0) AS total "
+            f"FROM llm_calls c WHERE ({llm_where}) AND substr(c.created_at, 1, 10) = ?"
+        )
+        tok_params = [*llm_params, today_str]
+        prov_sql = (
+            f"SELECT c.provider, SUM(c.input_tokens + c.output_tokens) AS total "
+            f"FROM llm_calls c WHERE ({llm_where}) GROUP BY c.provider ORDER BY total DESC"
+        )
+        prov_params = list(llm_params)
+
     res = db.query_batch(
         [
             (f"SELECT * FROM tickets t WHERE {where} ORDER BY t.received_at DESC", params),
             ("SELECT * FROM fixes", []),
-            (
-                "SELECT COALESCE(SUM(input_tokens + output_tokens), 0) AS total "
-                "FROM llm_calls WHERE substr(created_at, 1, 10) = ?",
-                [today_str],
-            ),
+            (tok_sql, tok_params),
+            (prov_sql, prov_params),
         ]
     )
-    tickets, fixes, tok_rows = res[0], res[1], res[2]
+    tickets, fixes, tok_rows, prov_rows = res[0], res[1], res[2], res[3]
     fix_by_key = {fx["ticket_key"]: fx for fx in fixes}
 
     received = len(tickets)
     valid_cnt = sum(1 for t in tickets if t.get("verdict") == "valid")
     valid_pct = round((valid_cnt / received) * 100, 1) if received else 0.0
-    prs_opened = sum(1 for t in tickets if t["jira_key"] in fix_by_key and fix_by_key[t["jira_key"]].get("pr_url"))
+    prs_opened = sum(
+        1
+        for t in tickets
+        if t["jira_key"] in fix_by_key
+        and fix_by_key[t["jira_key"]].get("pr_url")
+        and fix_by_key[t["jira_key"]].get("pr_state") in {"open", "draft"}
+    )
     prs_merged = sum(
         1 for t in tickets if t["jira_key"] in fix_by_key and fix_by_key[t["jira_key"]].get("pr_state") == "merged"
     )
-    success_cnt = sum(1 for t in tickets if t.get("status") in {"pr_opened", "dry_run_fixed", "merged"})
+    success_cnt = sum(
+        1
+        for t in tickets
+        if t.get("status") in {"pr_opened", "dry_run_fixed", "merged"}
+        or fix_by_key.get(t["jira_key"], {}).get("pr_state") == "merged"
+    )
     success_rate = round((success_cnt / received) * 100, 1) if received else 0.0
     queue_size = sum(1 for t in tickets if t.get("status") in {"processing", "queued", "to_do"})
     tokens_today = int(tok_rows[0]["total"]) if tok_rows else 0
 
     durations_min: list[float] = []
     for t in tickets:
-        if t.get("received_at") and t.get("finished_at") and t.get("status") in {"pr_opened", "dry_run_fixed"}:
+        eff_st = (
+            "merged"
+            if fix_by_key.get(t["jira_key"], {}).get("pr_state") == "merged"
+            else t.get("status")
+        )
+        if t.get("received_at") and t.get("finished_at") and eff_st in {"pr_opened", "dry_run_fixed", "merged"}:
             try:
                 t0 = datetime.fromisoformat(t["received_at"].replace("Z", "+00:00"))
                 t1 = datetime.fromisoformat(t["finished_at"].replace("Z", "+00:00"))
@@ -197,9 +247,13 @@ def get_overview_data(db: ReadOnlyDB, f: GlobalFilters) -> dict[str, Any]:
 
     outcomes_map: dict[str, int] = {}
     per_day_map: dict[str, int] = {}
+    severity_map: dict[str, int] = {}
     for t in tickets:
-        st = str(t.get("status") or "unknown")
+        fx_state = fix_by_key.get(t["jira_key"], {}).get("pr_state")
+        st = "merged" if fx_state == "merged" else str(t.get("status") or "unknown")
         outcomes_map[st] = outcomes_map.get(st, 0) + 1
+        sev = str(t.get("severity") or "unknown")
+        severity_map[sev] = severity_map.get(sev, 0) + 1
         day = str(t.get("received_at") or "")[:10]
         if day:
             per_day_map[day] = per_day_map.get(day, 0) + 1
@@ -218,6 +272,11 @@ def get_overview_data(db: ReadOnlyDB, f: GlobalFilters) -> dict[str, Any]:
         },
         "outcomes": {"labels": list(outcomes_map.keys()), "values": list(outcomes_map.values())},
         "per_day": {"labels": days_sorted, "values": [per_day_map[d] for d in days_sorted]},
+        "severity": {"labels": list(severity_map.keys()), "values": list(severity_map.values())},
+        "by_provider": {
+            "labels": [str(r["provider"]) for r in prov_rows],
+            "values": [int(r["total"] or 0) for r in prov_rows],
+        },
     }
 
 
@@ -228,9 +287,11 @@ def get_tickets_data(db: ReadOnlyDB, f: GlobalFilters) -> dict[str, Any]:
             (f"SELECT * FROM tickets t WHERE {where} ORDER BY t.received_at DESC", params),
             ("SELECT DISTINCT run_id, name, status FROM steps", []),
             ("SELECT run_id, ticket_key FROM runs WHERE ticket_key IS NOT NULL", []),
+            ("SELECT ticket_key, pr_state FROM fixes", []),
         ]
     )
-    rows, steps_rows, runs_rows = res[0], res[1], res[2]
+    rows, steps_rows, runs_rows, fix_rows = res[0], res[1], res[2], res[3]
+    fix_state_map = {fx["ticket_key"]: fx.get("pr_state") for fx in fix_rows}
     run_to_ticket = {r["run_id"]: r["ticket_key"] for r in runs_rows}
     step_map: dict[str, set[str]] = {}
     for s in steps_rows:
@@ -243,15 +304,25 @@ def get_tickets_data(db: ReadOnlyDB, f: GlobalFilters) -> dict[str, Any]:
     planned = sum(1 for r in rows if "plan" in step_map.get(r["jira_key"], set()))
     coded = sum(1 for r in rows if any(n.startswith("code_loop_") for n in step_map.get(r["jira_key"], set())))
     tested = sum(1 for r in rows if any(n.startswith("test_loop_") for n in step_map.get(r["jira_key"], set())))
-    pr_cnt = sum(1 for r in rows if r.get("status") in {"pr_opened", "merged"})
+    pr_cnt = sum(
+        1
+        for r in rows
+        if r.get("status") in {"pr_opened", "merged"} or fix_state_map.get(r["jira_key"]) == "merged"
+    )
 
     status_counts: dict[str, int] = {}
     app_counts: dict[str, int] = {}
+    sev_counts: dict[str, int] = {}
     for r in rows:
+        fx_st = fix_state_map.get(r["jira_key"])
+        if fx_st == "merged":
+            r["status"] = "merged"
         st = str(r.get("status") or "unknown")
         ap = str(r.get("application") or "unknown")
+        sv = str(r.get("severity") or "unknown")
         status_counts[st] = status_counts.get(st, 0) + 1
         app_counts[ap] = app_counts.get(ap, 0) + 1
+        sev_counts[sv] = sev_counts.get(sv, 0) + 1
 
     return {
         "tickets": rows,
@@ -261,6 +332,7 @@ def get_tickets_data(db: ReadOnlyDB, f: GlobalFilters) -> dict[str, Any]:
         },
         "status_pie": {"labels": list(status_counts.keys()), "values": list(status_counts.values())},
         "by_app": {"labels": list(app_counts.keys()), "values": list(app_counts.values())},
+        "by_severity": {"labels": list(sev_counts.keys()), "values": list(sev_counts.values())},
     }
 
 
@@ -358,14 +430,17 @@ def get_fixes_data(db: ReadOnlyDB, f: GlobalFilters) -> dict[str, Any]:
 
     state_counts: dict[str, int] = {}
     review_counts: dict[str, int] = {}
+    loops_counts: dict[str, int] = {}
     merge_by_day: dict[str, list[int]] = {}
     hist_buckets = {"1-10": 0, "11-50": 0, "51-150": 0, "150+": 0}
 
     for fx in fixes:
         st = str(fx.get("pr_state") or "unknown")
         rv = str(fx.get("review_outcome") or "pending")
+        lp = f"{int(fx.get('loops') or 1)} loop(s)"
         state_counts[st] = state_counts.get(st, 0) + 1
         review_counts[rv] = review_counts.get(rv, 0) + 1
+        loops_counts[lp] = loops_counts.get(lp, 0) + 1
 
         day = str(fx.get("received_at") or "")[:10]
         if day:
@@ -390,6 +465,10 @@ def get_fixes_data(db: ReadOnlyDB, f: GlobalFilters) -> dict[str, Any]:
         "merge_trend": {"labels": days_sorted, "values": merge_rates},
         "lines_hist": {"labels": list(hist_buckets.keys()), "values": list(hist_buckets.values())},
         "review_bar": {"labels": list(review_counts.keys()), "values": list(review_counts.values())},
+        "loops_bar": {
+            "labels": sorted(loops_counts.keys()),
+            "values": [loops_counts[k] for k in sorted(loops_counts.keys())],
+        },
     }
 
 
@@ -429,6 +508,8 @@ def get_llm_usage_data(db: ReadOnlyDB, f: GlobalFilters) -> dict[str, Any]:
     by_day_model: dict[str, dict[str, int]] = {}
     by_role: dict[str, int] = {}
     latency_by_day: dict[str, list[int]] = {}
+    io_by_model: dict[str, dict[str, int]] = {}
+    status_by_model: dict[str, dict[str, int]] = {}
     all_models: set[str] = set()
     err_cnt = 0
     fb_cnt = 0
@@ -436,22 +517,34 @@ def get_llm_usage_data(db: ReadOnlyDB, f: GlobalFilters) -> dict[str, Any]:
 
     for c in calls:
         day = str(c["created_at"])[:10]
+        prov = str(c["provider"])
         model = str(c["model"])
         role = str(c["role"])
-        toks = int(c["input_tokens"]) + int(c["output_tokens"])
+        in_tok = int(c["input_tokens"])
+        out_tok = int(c["output_tokens"])
+        toks = in_tok + out_tok
         total_tokens += toks
         all_models.add(model)
         by_day_model.setdefault(day, {})
         by_day_model[day][model] = by_day_model[day].get(model, 0) + toks
         by_role[role] = by_role.get(role, 0) + toks
         latency_by_day.setdefault(day, []).append(int(c["latency_ms"]))
-        if c["status"] != "ok":
+        io_entry = io_by_model.setdefault(model, {"in": 0, "out": 0})
+        io_entry["in"] += in_tok
+        io_entry["out"] += out_tok
+        pm_key = f"{prov}/{model}"
+        st_entry = status_by_model.setdefault(pm_key, {"ok": 0, "error": 0})
+        if c["status"] == "ok":
+            st_entry["ok"] += 1
+        else:
+            st_entry["error"] += 1
             err_cnt += 1
         if c["was_fallback"]:
             fb_cnt += 1
 
     days_sorted = sorted(by_day_model.keys())
     models_sorted = sorted(all_models)
+    pm_sorted = sorted(status_by_model.keys())
     stacked_datasets = [
         {"label": m, "data": [by_day_model[d].get(m, 0) for d in days_sorted]} for m in models_sorted
     ]
@@ -460,9 +553,12 @@ def get_llm_usage_data(db: ReadOnlyDB, f: GlobalFilters) -> dict[str, Any]:
     ]
 
     total_calls = len(calls)
-    ticket_cnt_rows = db.query("SELECT COUNT(*) AS cnt FROM tickets")
+    t_where, t_params = _build_ticket_where(f, "t")
+    ticket_cnt_rows = db.query(f"SELECT COUNT(*) AS cnt FROM tickets t WHERE {t_where}", t_params)
     fix_cnt_rows = db.query(
-        "SELECT COUNT(*) AS cnt FROM tickets WHERE status IN ('pr_opened', 'dry_run_fixed', 'merged')"
+        f"SELECT COUNT(*) AS cnt FROM tickets t "
+        f"WHERE ({t_where}) AND t.status IN ('pr_opened', 'dry_run_fixed', 'merged')",
+        t_params,
     )
     ticket_cnt = int(ticket_cnt_rows[0]["cnt"]) if ticket_cnt_rows else 0
     fix_cnt = int(fix_cnt_rows[0]["cnt"]) if fix_cnt_rows else 0
@@ -472,6 +568,16 @@ def get_llm_usage_data(db: ReadOnlyDB, f: GlobalFilters) -> dict[str, Any]:
         "stacked": {"labels": days_sorted, "datasets": stacked_datasets},
         "by_role": {"labels": list(by_role.keys()), "values": list(by_role.values())},
         "latency": {"labels": days_sorted, "values": avg_lat},
+        "io_by_model": {
+            "labels": models_sorted,
+            "input_values": [io_by_model[m]["in"] for m in models_sorted],
+            "output_values": [io_by_model[m]["out"] for m in models_sorted],
+        },
+        "calls_by_model": {
+            "labels": pm_sorted,
+            "ok_values": [status_by_model[pm]["ok"] for pm in pm_sorted],
+            "error_values": [status_by_model[pm]["error"] for pm in pm_sorted],
+        },
         "metrics": {
             "total_calls": total_calls,
             "total_tokens": total_tokens,
@@ -494,8 +600,27 @@ def get_limits_data(
     if f.model:
         clauses.append("model = ?")
         params.append(f.model)
+    if f.date_from:
+        clauses.append("substr(window_start, 1, 10) >= ?")
+        params.append(f.date_from)
+    if f.date_to:
+        clauses.append("substr(window_start, 1, 10) <= ?")
+        params.append(f.date_to)
     where = " AND ".join(clauses)
-    rows = db.query(f"SELECT * FROM limit_usage WHERE {where} ORDER BY window_start DESC LIMIT 500", params)
+
+    llm_where, llm_params = _build_llm_where(f, "c")
+    res = db.query_batch(
+        [
+            (f"SELECT * FROM limit_usage WHERE {where} ORDER BY window_start DESC LIMIT 500", params),
+            (
+                f"SELECT provider, model, COUNT(*) AS err_cnt FROM llm_calls c "
+                f"WHERE ({llm_where}) AND c.status != 'ok' GROUP BY provider, model",
+                llm_params,
+            ),
+        ]
+    )
+    rows, err_rows = res[0], res[1]
+    err_map = {(str(r["provider"]), str(r["model"])): int(r["err_cnt"]) for r in err_rows}
 
     specs: dict[tuple[str, str], dict[str, int]] = {}
     pfile = Path(providers_yaml_path)
@@ -509,64 +634,122 @@ def get_limits_data(
                     "tpd": int(mdata.get("tpd", 200000)),
                 }
 
+    # For TPD %, measure today (UTC) unless user explicitly filtered a date range
+    today_str = datetime.now(UTC).strftime("%Y-%m-%d")
+    use_day_filter = not (f.date_from or f.date_to)
+
     usage_agg: dict[tuple[str, str], dict[str, int]] = {}
+    for (pname, mname) in specs:
+        if f.provider and pname != f.provider:
+            continue
+        if f.model and mname != f.model:
+            continue
+        usage_agg[(pname, mname)] = {"requests": 0, "tokens": 0, "daily_tokens": 0, "hits": 0}
+
     hit_heatmap: dict[str, int] = {}
+    req_heatmap: dict[str, int] = {}
     for r in rows:
         key = (str(r["provider"]), str(r["model"]))
-        agg = usage_agg.setdefault(key, {"requests": 0, "tokens": 0, "hits": 0})
+        agg = usage_agg.setdefault(key, {"requests": 0, "tokens": 0, "daily_tokens": 0, "hits": 0})
         agg["requests"] += int(r["requests"])
         agg["tokens"] += int(r["tokens"])
+        if not use_day_filter or str(r["window_start"])[:10] == today_str:
+            agg["daily_tokens"] += int(r["tokens"])
         agg["hits"] += int(r["hit_limit"])
-        if r["hit_limit"]:
-            hour_bucket = str(r["window_start"])[:13]
-            hit_heatmap[hour_bucket] = hit_heatmap.get(hour_bucket, 0) + 1
+        hour_bucket = str(r["window_start"])[:13]
+        if hour_bucket:
+            req_heatmap[hour_bucket] = req_heatmap.get(hour_bucket, 0) + int(r["requests"])
+            if r["hit_limit"]:
+                hit_heatmap[hour_bucket] = hit_heatmap.get(hour_bucket, 0) + 1
 
     gauges: list[dict[str, Any]] = []
     for (prov, mod), agg in sorted(usage_agg.items()):
         spec = specs.get((prov, mod), {"rpm": 30, "tpm": 8000, "tpd": 200000})
-        tpd_pct = min(100.0, round((agg["tokens"] / max(1, spec["tpd"])) * 100, 1))
+        tpd_tokens = agg["daily_tokens"] if use_day_filter else agg["tokens"]
+        tpd_pct = min(100.0, round((tpd_tokens / max(1, spec["tpd"])) * 100, 1))
         gauges.append(
             {
                 "provider": prov,
                 "model": mod,
                 "requests": agg["requests"],
-                "tokens": agg["tokens"],
+                "tokens": tpd_tokens,
+                "total_tokens": agg["tokens"],
                 "tpd_limit": spec["tpd"],
                 "tpd_pct": tpd_pct,
                 "hits": agg["hits"],
+                "errors": err_map.get((prov, mod), 0),
             }
         )
 
-    hours_sorted = sorted(hit_heatmap.keys())
+    hours_sorted = sorted(set(req_heatmap.keys()) | set(hit_heatmap.keys()))
     return {
         "gauges": gauges,
         "rows": rows[:100],
-        "heatmap": {"labels": hours_sorted, "values": [hit_heatmap[h] for h in hours_sorted]},
+        "heatmap": {
+            "labels": hours_sorted,
+            "values": [hit_heatmap.get(h, 0) for h in hours_sorted],
+            "req_values": [req_heatmap.get(h, 0) for h in hours_sorted],
+        },
     }
 
 
 def get_failures_data(db: ReadOnlyDB, f: GlobalFilters) -> dict[str, Any]:
     where, params = _build_ticket_where(f, "t")
-    failed_tickets = db.query(
-        f"SELECT * FROM tickets t WHERE ({where}) "
-        "AND t.status IN ('failed', 'invalid', 'fix_failed') ORDER BY t.received_at DESC",
-        params,
+    run_clauses = ["r.outcome IN ('failed', 'fix_failed', 'invalid_ticket', 'unknown_app')"]
+    run_params: list[Any] = []
+    if f.application:
+        run_clauses.append("t.application = ?")
+        run_params.append(f.application)
+    if f.date_from:
+        run_clauses.append("substr(r.started_at, 1, 10) >= ?")
+        run_params.append(f.date_from)
+    if f.date_to:
+        run_clauses.append("substr(r.started_at, 1, 10) <= ?")
+        run_params.append(f.date_to)
+    run_where = " AND ".join(run_clauses)
+
+    llm_where, llm_params = _build_llm_where(f, "c")
+
+    res = db.query_batch(
+        [
+            (
+                f"SELECT * FROM tickets t WHERE ({where}) "
+                "AND t.status IN ('failed', 'invalid', 'fix_failed') ORDER BY t.received_at DESC",
+                params,
+            ),
+            (
+                f"SELECT r.*, t.application, s.name AS step_name, s.error_summary FROM runs r "
+                f"LEFT JOIN tickets t ON t.jira_key = r.ticket_key "
+                f"LEFT JOIN steps s ON s.run_id = r.run_id AND s.status = 'fail' "
+                f"WHERE {run_where} ORDER BY r.started_at DESC LIMIT 100",
+                run_params,
+            ),
+            (
+                f"SELECT c.provider, c.model, COUNT(*) AS cnt FROM llm_calls c "
+                f"WHERE ({llm_where}) AND c.status != 'ok' GROUP BY c.provider, c.model ORDER BY cnt DESC",
+                llm_params,
+            ),
+        ]
     )
-    failed_runs = db.query(
-        "SELECT r.*, s.name AS step_name, s.error_summary FROM runs r "
-        "LEFT JOIN steps s ON s.run_id = r.run_id AND s.status = 'fail' "
-        "WHERE r.outcome IN ('failed', 'fix_failed', 'invalid_ticket', 'unknown_app') "
-        "ORDER BY r.started_at DESC LIMIT 100"
-    )
+    failed_tickets, failed_runs, llm_err_rows = res[0], res[1], res[2]
 
     reason_counts: dict[str, int] = {}
     over_time: dict[str, int] = {}
-    for t in failed_tickets:
-        verdict = str(t.get("verdict") or t.get("status") or "error")
-        reason_counts[verdict] = reason_counts.get(verdict, 0) + 1
-        day = str(t.get("received_at") or "")[:10]
-        if day:
-            over_time[day] = over_time.get(day, 0) + 1
+    if failed_runs:
+        for r in failed_runs:
+            step = str(r.get("step_name") or "").strip()
+            lbl = f"{r.get('outcome') or 'failed'}" + (f" ({step})" if step else "")
+            reason_counts[lbl] = reason_counts.get(lbl, 0) + 1
+            day = str(r.get("started_at") or "")[:10]
+            if day:
+                over_time[day] = over_time.get(day, 0) + 1
+    else:
+        for t in failed_tickets:
+            verdict = str(t.get("verdict") or t.get("status") or "error")
+            reason_counts[verdict] = reason_counts.get(verdict, 0) + 1
+            day = str(t.get("received_at") or "")[:10]
+            if day:
+                over_time[day] = over_time.get(day, 0) + 1
 
     days_sorted = sorted(over_time.keys())
     return {
@@ -574,15 +757,47 @@ def get_failures_data(db: ReadOnlyDB, f: GlobalFilters) -> dict[str, Any]:
         "failed_runs": failed_runs,
         "reasons": {"labels": list(reason_counts.keys()), "values": list(reason_counts.values())},
         "over_time": {"labels": days_sorted, "values": [over_time[d] for d in days_sorted]},
+        "llm_errors": {
+            "labels": [f"{r['provider']}/{r['model']}" for r in llm_err_rows],
+            "values": [int(r["cnt"]) for r in llm_err_rows],
+        },
     }
 
 
-def get_runs_and_health_data(db: ReadOnlyDB) -> dict[str, Any]:
-    runs = db.query("SELECT * FROM runs ORDER BY started_at DESC LIMIT 100")
-    steps = db.query("SELECT * FROM steps ORDER BY id DESC LIMIT 200")
-    health_events = db.query(
-        "SELECT * FROM events WHERE type = 'healthcheck' ORDER BY created_at DESC LIMIT 40"
+def get_runs_and_health_data(db: ReadOnlyDB, f: GlobalFilters | None = None) -> dict[str, Any]:
+    f = f or GlobalFilters()
+    run_clauses = ["1=1"]
+    run_params: list[Any] = []
+    if f.application:
+        run_clauses.append("t.application = ?")
+        run_params.append(f.application)
+    if f.date_from:
+        run_clauses.append("substr(r.started_at, 1, 10) >= ?")
+        run_params.append(f.date_from)
+    if f.date_to:
+        run_clauses.append("substr(r.started_at, 1, 10) <= ?")
+        run_params.append(f.date_to)
+    run_where = " AND ".join(run_clauses)
+
+    res = db.query_batch(
+        [
+            (
+                f"SELECT r.*, t.application FROM runs r "
+                f"LEFT JOIN tickets t ON t.jira_key = r.ticket_key "
+                f"WHERE {run_where} ORDER BY r.started_at DESC LIMIT 100",
+                run_params,
+            ),
+            (
+                f"SELECT s.* FROM steps s "
+                f"JOIN runs r ON r.run_id = s.run_id "
+                f"LEFT JOIN tickets t ON t.jira_key = r.ticket_key "
+                f"WHERE {run_where} ORDER BY s.id DESC LIMIT 200",
+                run_params,
+            ),
+            ("SELECT * FROM events WHERE type = 'healthcheck' ORDER BY created_at DESC LIMIT 40", []),
+        ]
     )
+    runs, steps, health_events = res[0], res[1], res[2]
 
     durations: list[float] = []
     labels: list[str] = []
@@ -596,11 +811,20 @@ def get_runs_and_health_data(db: ReadOnlyDB) -> dict[str, Any]:
             except ValueError:
                 pass
 
+    step_durs: dict[str, list[int]] = {}
+    for s in steps:
+        name = str(s.get("name") or "")
+        if name:
+            step_durs.setdefault(name, []).append(int(s.get("duration_ms") or 0))
+    step_names = list(step_durs.keys())
+    step_avgs = [round(sum(step_durs[n]) / len(step_durs[n]), 1) for n in step_names]
+
     return {
         "runs": runs,
         "steps": steps,
         "health_events": health_events,
         "duration_chart": {"labels": labels, "values": durations, "cap_seconds": 1500},
+        "step_avg_chart": {"labels": step_names, "values": step_avgs},
     }
 
 

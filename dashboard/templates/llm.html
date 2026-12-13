@@ -20,6 +20,8 @@
   <div class="card"><h3 style="margin-top:0;">Tokens / Day by Model (Click Model)</h3><div class="chart-box"><canvas id="stackedChart"></canvas><div id="stackedEmpty" class="chart-empty">No LLM token data.</div></div></div>
   <div class="card"><h3 style="margin-top:0;">Tokens by Role</h3><div class="chart-box"><canvas id="rolePie"></canvas><div id="roleEmpty" class="chart-empty">No role data.</div></div></div>
   <div class="card"><h3 style="margin-top:0;">Avg Latency (ms)</h3><div class="chart-box"><canvas id="latLine"></canvas><div id="latEmpty" class="chart-empty">No latency data.</div></div></div>
+  <div class="card"><h3 style="margin-top:0;">Input vs Output Tokens by Model</h3><div class="chart-box"><canvas id="ioChart"></canvas><div id="ioEmpty" class="chart-empty">No token breakdown yet.</div></div></div>
+  <div class="card"><h3 style="margin-top:0;">Calls &amp; Errors by Provider / Model</h3><div class="chart-box"><canvas id="callsChart"></canvas><div id="callsEmpty" class="chart-empty">No call status data yet.</div></div></div>
 </div>
 
 <div class="card">
@@ -52,5 +54,25 @@
     function(roleName) { openDrilldownModal("LLM Calls by Role", "llm", "", roleName); });
   renderChart("latLine", "latEmpty", { type: "line", data: { labels: {{ data.latency.labels|tojson }}, datasets: [{ label: "Latency (ms)", data: {{ data.latency['values']|tojson }} }] } },
     function(day) { openDrilldownModal("LLM Latency on Day", "llm", "day", day); });
+  renderChart("ioChart", "ioEmpty", {
+    type: "bar",
+    data: {
+      labels: {{ data.io_by_model.labels|tojson }},
+      datasets: [
+        { label: "Input Tokens", data: {{ data.io_by_model.input_values|tojson }}, backgroundColor: "#38bdf8" },
+        { label: "Output Tokens", data: {{ data.io_by_model.output_values|tojson }}, backgroundColor: "#22c55e" }
+      ]
+    }
+  });
+  renderChart("callsChart", "callsEmpty", {
+    type: "bar",
+    data: {
+      labels: {{ data.calls_by_model.labels|tojson }},
+      datasets: [
+        { label: "OK", data: {{ data.calls_by_model.ok_values|tojson }}, backgroundColor: "#22c55e" },
+        { label: "Error", data: {{ data.calls_by_model.error_values|tojson }}, backgroundColor: "#ef4444" }
+      ]
+    }
+  });
 </script>
 {% endblock %}

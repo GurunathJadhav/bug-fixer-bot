@@ -196,3 +196,43 @@ def test_all_9_pages_filters_and_csv(seeded_app):
     from dashboard.api.index import app as vercel_app
 
     assert vercel_app is not None
+
+
+def test_open_vs_merged_prs_and_daily_limits(tmp_path: Path):
+    from bot.db import Database
+    from dashboard.db import ReadOnlyDB
+    from dashboard.queries import GlobalFilters, get_limits_data, get_overview_data
+
+    db_file = tmp_path / "accuracy.db"
+    db = Database(sqlite_path=str(db_file), schema_path="schema.sql")
+    db.init_schema()
+    db.upsert_ticket(
+        "T-1",
+        "app1",
+        "Merged ticket",
+        "pr_opened",
+        severity="low",
+        verdict="valid",
+        finished_at="2099-01-01T00:05:00Z",
+    )
+    db.record_fix(
+        "T-1",
+        "fix/T-1",
+        "https://github.com/o/r/pull/1",
+        "merged",
+        1,
+        2,
+        1,
+        True,
+        1,
+        "approved",
+    )
+
+    ro = ReadOnlyDB(turso_url="", turso_read_token="", sqlite_path=str(db_file))
+    ov = get_overview_data(ro, GlobalFilters())
+    assert ov["kpis"]["prs_opened"] == 0
+    assert ov["kpis"]["prs_merged"] == 1
+    assert ov["kpis"]["median_time_min"] > 0
+
+    lim = get_limits_data(ro, GlobalFilters(provider="gemini"), "providers.yaml")
+    assert any(g["provider"] == "gemini" and g["model"] == "gemini-2.5-flash" for g in lim["gauges"])

@@ -21,23 +21,26 @@ def sync_open_prs(
     http_client: httpx.Client | None = None,
 ) -> int:
     """Fetch PR state, merge time, line stats, and latest review outcome for open PRs."""
-    token = (gh_token if gh_token is not None else os.getenv("GH_TOKEN", "")).strip()
-    if not token:
-        logger.info("GH_TOKEN not set; skipping PR sync")
-        return 0
+    default_token = (gh_token if gh_token is not None else os.getenv("GH_TOKEN", "")).strip()
+    proj_tokens: dict[str, str] = {}
+    if not default_token:
+        try:
+            for p in db.list_projects():
+                repo_slug = str(p.get("repo") or "").strip().lower()
+                tok = str(p.get("gh_token") or "").strip()
+                if repo_slug and tok:
+                    proj_tokens[repo_slug] = tok
+        except Exception:
+            pass
 
     rows = db.execute(
-        "SELECT id, pr_url, pr_state, review_outcome FROM fixes "
+        "SELECT id, ticket_key, pr_url, pr_state, review_outcome FROM fixes "
         "WHERE pr_url IS NOT NULL AND pr_state IN ('open', 'draft')"
     )
     if not rows:
         return 0
 
     client = http_client or httpx.Client(timeout=20.0)
-    headers = {
-        "Authorization": f"Bearer {token}",
-        "Accept": "application/vnd.github+json",
-    }
     updated = 0
     for row in rows:
         pr_url = str(row["pr_url"])
@@ -45,6 +48,14 @@ def sync_open_prs(
         if not m:
             continue
         repo, pr_num = m.group(1), m.group(2)
+        token = default_token or proj_tokens.get(repo.lower(), "")
+        if not token:
+            logger.info("No GitHub token for %s; skipping PR %s", repo, pr_num)
+            continue
+        headers = {
+            "Authorization": f"Bearer {token}",
+            "Accept": "application/vnd.github+json",
+        }
         try:
             pr_resp = client.get(f"https://api.github.com/repos/{repo}/pulls/{pr_num}", headers=headers)
             pr_resp.raise_for_status()
@@ -78,6 +89,12 @@ def sync_open_prs(
                 merged_at=merged_at,
                 review_outcome=review_outcome,
             )
+            ticket_key = str(row.get("ticket_key") or "").strip()
+            if ticket_key and pr_state in {"merged", "closed"}:
+                db.safe_write(
+                    "UPDATE tickets SET status = ? WHERE jira_key = ? AND status IN ('pr_opened', 'dry_run_fixed')",
+                    [pr_state, ticket_key],
+                )
             updated += 1
         except Exception as exc:
             logger.warning("Failed to sync PR %s: %s", pr_url, exc)

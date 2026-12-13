@@ -11,7 +11,7 @@
 <div class="kpi-grid">
   <div class="card"><div class="kpi-label">Tickets Received</div><div class="kpi-value">{{ data.kpis.received }}</div></div>
   <div class="card"><div class="kpi-label">Valid %</div><div class="kpi-value">{{ data.kpis.valid_pct }}%</div></div>
-  <div class="card"><div class="kpi-label">PRs Opened</div><div class="kpi-value">{{ data.kpis.prs_opened }}</div></div>
+  <div class="card"><div class="kpi-label">PRs Open</div><div class="kpi-value">{{ data.kpis.prs_opened }}</div></div>
   <div class="card"><div class="kpi-label">PRs Merged</div><div class="kpi-value">{{ data.kpis.prs_merged }}</div></div>
   <div class="card"><div class="kpi-label">Fix Success Rate</div><div class="kpi-value">{{ data.kpis.success_rate }}%</div></div>
   <div class="card"><div class="kpi-label">Tokens Today</div><div class="kpi-value">{{ "{:,}".format(data.kpis.tokens_today) }}</div></div>
@@ -34,6 +34,20 @@
       <div id="perDayEmpty" class="chart-empty">No daily ticket activity yet.</div>
     </div>
   </div>
+  <div class="card">
+    <h3 class="card-title"><span>Tickets by Severity</span></h3>
+    <div class="chart-box">
+      <canvas id="severityChart"></canvas>
+      <div id="severityEmpty" class="chart-empty">No severity data yet.</div>
+    </div>
+  </div>
+  <div class="card">
+    <h3 class="card-title"><span>Tokens by Provider</span></h3>
+    <div class="chart-box">
+      <canvas id="providerChart"></canvas>
+      <div id="providerEmpty" class="chart-empty">No provider token usage yet.</div>
+    </div>
+  </div>
 </div>
 {% endblock %}
 {% block scripts %}
@@ -50,6 +64,16 @@
     data: { labels: {{ data.per_day.labels|tojson }}, datasets: [{ label: "Tickets", data: {{ data.per_day['values']|tojson }} }] }
   }, function(day) {
     openDrilldownModal("Tickets on Day", "tickets", "day", day);
+  });
+
+  renderChart("severityChart", "severityEmpty", {
+    type: "doughnut",
+    data: { labels: {{ data.severity.labels|tojson }}, datasets: [{ data: {{ data.severity['values']|tojson }} }] }
+  });
+
+  renderChart("providerChart", "providerEmpty", {
+    type: "bar",
+    data: { labels: {{ data.by_provider.labels|tojson }}, datasets: [{ label: "Tokens", data: {{ data.by_provider['values']|tojson }} }] }
   });
 </script>
 {% endblock %}

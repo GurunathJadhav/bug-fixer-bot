@@ -7,9 +7,15 @@
     <p class="page-subtitle">Workflow execution durations against the 25-minute cap and healthcheck history.</p>
   </div>
 </div>
-<div class="card" style="margin-bottom:20px;">
-  <h3 style="margin-top:0;">Run Duration vs 25-Minute Cap (1500s)</h3>
-  <div class="chart-box"><canvas id="durChart"></canvas><div id="durEmpty" class="chart-empty">No completed runs yet.</div></div>
+<div class="charts-grid">
+  <div class="card">
+    <h3 style="margin-top:0;">Run Duration vs 25-Minute Cap (1500s)</h3>
+    <div class="chart-box"><canvas id="durChart"></canvas><div id="durEmpty" class="chart-empty">No completed runs yet.</div></div>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0;">Avg Step Duration (ms)</h3>
+    <div class="chart-box"><canvas id="stepAvgChart"></canvas><div id="stepAvgEmpty" class="chart-empty">No step timing data yet.</div></div>
+  </div>
 </div>
 
 <div class="card" style="margin-bottom:20px;">
@@ -51,6 +57,10 @@
     }
   }, function(runId) {
     openDrilldownModal("Run Details", "runs", "", runId);
+  });
+  renderChart("stepAvgChart", "stepAvgEmpty", {
+    type: "bar",
+    data: { labels: {{ data.step_avg_chart.labels|tojson }}, datasets: [{ label: "Avg ms", data: {{ data.step_avg_chart['values']|tojson }} }] }
   });
 </script>
 {% endblock %}

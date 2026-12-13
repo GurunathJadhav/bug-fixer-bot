@@ -14,7 +14,7 @@
     <div class="kpi-label mono">{{ g.provider }} / {{ g.model }}</div>
     <div class="kpi-value" style="font-size:1.3rem;">{{ "{:,}".format(g.tokens) }} / {{ "{:,}".format(g.tpd_limit) }} tok</div>
     <div class="progress-track" style="margin:8px 0;"><div class="progress-fill" style="width:{{ g.tpd_pct }}%;"></div></div>
-    <div style="font-size:0.8rem; color:var(--muted);">Requests: {{ g.requests }} | Limit Hits: <strong>{{ g.hits }}</strong></div>
+    <div style="font-size:0.8rem; color:var(--muted);">Requests: {{ g.requests }} | Limit Hits: <strong>{{ g.hits }}</strong>{% if g.errors %} | Errors: <strong style="color:var(--err);">{{ g.errors }}</strong>{% endif %}</div>
   </div>
   {% else %}
   <div class="card"><div class="kpi-label">Rate Limits</div><div style="color:var(--muted); margin-top:8px;">No rate-limit usage recorded yet.</div></div>
@@ -22,8 +22,8 @@
 </div>
 
 <div class="card" style="margin-bottom:20px;">
-  <h3 style="margin-top:0;">Limit Hits Heatmap (Hourly)</h3>
-  <div class="chart-box"><canvas id="hitChart"></canvas><div id="hitEmpty" class="chart-empty">No rate-limit hits recorded.</div></div>
+  <h3 style="margin-top:0;">Hourly Requests &amp; Limit Hits</h3>
+  <div class="chart-box"><canvas id="hitChart"></canvas><div id="hitEmpty" class="chart-empty">No hourly limit activity recorded.</div></div>
 </div>
 
 <div class="card">
@@ -47,7 +47,13 @@
 <script>
   renderChart("hitChart", "hitEmpty", {
     type: "bar",
-    data: { labels: {{ data.heatmap.labels|tojson }}, datasets: [{ label: "Limit Hits", data: {{ data.heatmap['values']|tojson }} }] }
+    data: {
+      labels: {{ data.heatmap.labels|tojson }},
+      datasets: [
+        { label: "Requests", data: {{ data.heatmap.req_values|tojson }}, backgroundColor: "#38bdf8" },
+        { label: "Limit Hits", data: {{ data.heatmap['values']|tojson }}, backgroundColor: "#ef4444" }
+      ]
+    }
   }, function(hour) {
     openDrilldownModal("Rate Limit Hits", "limits", "", hour);
   });

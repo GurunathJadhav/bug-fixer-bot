@@ -20,6 +20,10 @@
     <h3 style="margin-top:0;">By Application</h3>
     <div class="chart-box"><canvas id="appChart"></canvas><div id="appEmpty" class="chart-empty">No application data.</div></div>
   </div>
+  <div class="card">
+    <h3 style="margin-top:0;">By Severity</h3>
+    <div class="chart-box"><canvas id="sevChart"></canvas><div id="sevEmpty" class="chart-empty">No severity data.</div></div>
+  </div>
 </div>
 
 <div class="card">
@@ -71,5 +75,9 @@
     type: "bar",
     data: { labels: {{ data.by_app.labels|tojson }}, datasets: [{ label: "Tickets", data: {{ data.by_app['values']|tojson }} }] }
   }, function(app) { openDrilldownModal("Tickets by Project", "tickets", "app", app); });
+  renderChart("sevChart", "sevEmpty", {
+    type: "doughnut",
+    data: { labels: {{ data.by_severity.labels|tojson }}, datasets: [{ data: {{ data.by_severity['values']|tojson }} }] }
+  });
 </script>
 {% endblock %}
