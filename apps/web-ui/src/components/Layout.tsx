@@ -88,7 +88,7 @@ export function Layout({
     <>
       {sess && (
         <header className="topbar">
-          <Link to="/overview" className="brand">
+          <Link to="/" className="brand">
             <span className="brand-icon" aria-hidden="true">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
                 <circle cx="12" cy="12" r="4" />

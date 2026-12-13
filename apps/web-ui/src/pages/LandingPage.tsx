@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { AUTH_API_URL, apiFetch, setSession } from "../api/client";
+import { AUTH_API_URL, apiFetch, getSession, setSession } from "../api/client";
 
 export function LandingPage() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
+  const existingSession = getSession();
 
   const launchDemo = async () => {
     setLoading(true);
@@ -33,10 +34,16 @@ export function LandingPage() {
             <span>Bug Fixer Bot</span>
           </div>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-            <Link to="/login" className="btn btn-secondary">Admin Login</Link>
-            <button type="button" className="btn" disabled={loading} onClick={launchDemo}>
-              {loading ? "Starting Demo..." : "Try Live Demo"}
-            </button>
+            {existingSession ? (
+              <Link to="/overview" className="btn">Go to Dashboard</Link>
+            ) : (
+              <>
+                <Link to="/login" className="btn btn-secondary">Admin Login</Link>
+                <button type="button" className="btn" disabled={loading} onClick={launchDemo}>
+                  {loading ? "Starting Demo..." : "Try Live Demo"}
+                </button>
+              </>
+            )}
           </div>
         </div>
 

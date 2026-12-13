@@ -62,7 +62,7 @@ export function App() {
     <ErrorBoundary>
       <BrowserRouter>
       <Routes>
-        <Route path="/" element={getSession() ? <Navigate to="/overview" replace /> : <LandingPage />} />
+        <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/demo" element={<DemoEntry />} />
         <Route path="/overview" element={<RequireAuth><OverviewPage /></RequireAuth>} />

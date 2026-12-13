@@ -21,3 +21,4 @@
 | T-mono-4 | `apps/web-ui` React + Vite + TypeScript + Chart.js Microservice & 4-Service Vercel Deployment | 45m | 25m, ~26k | approved |
 | T-drilldown-all | Wire Clickable Drill-Down Modals & Backend Filters on All Charts Across All Pages | 30m | 12m, ~14k | approved |
 | T-ticket-detail-merged-fix | Fix TicketDetailPage Blank Screen, Effective Merged Status Filtering & React ErrorBoundary | 15m | 10m, ~11k | approved |
+| T-brand-landing-nav | Brand Logo & App Name Redirect to Landing Page (`/`) | 10m | 6m, ~6k | approved |
