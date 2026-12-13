@@ -175,6 +175,17 @@ def test_all_9_pages_filters_and_csv(seeded_app):
         payload = dd.get_json()
         assert "rows" in payload and "page_url" in payload
 
+    # Ticket detail full pipeline verification
+    td_html = client.get("/tickets/BUG-1").get_data(as_text=True)
+    assert "Full Ticket Pipeline" in td_html
+    assert "Ticket Received" in td_html
+    assert "PR Created" in td_html
+
+    # Provider models dropdown API verification
+    pm = client.get("/api/provider-models?provider=groq")
+    assert pm.status_code == 200
+    assert "openai/gpt-oss-120b" in pm.get_json()["models"]
+
     # Vercel entrypoint import check
     from dashboard.api.index import app as vercel_app
 

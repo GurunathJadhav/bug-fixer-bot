@@ -6,6 +6,7 @@ import hmac
 import json
 import os
 import re
+import time
 from pathlib import Path
 
 import httpx
@@ -362,6 +363,76 @@ def create_app(
             return jsonify({"rows": rows, "page_url": url_for("runs", **f.to_dict())})
 
         return jsonify({"rows": [], "page_url": url_for("overview")})
+
+    model_cache: dict[str, tuple[float, list[str]]] = {}
+
+    @app.route("/api/provider-models")
+    @login_required
+    def api_provider_models():
+        provider = request.args.get("provider", "").strip()
+        yaml_models: dict[str, list[str]] = {}
+        yaml_urls: dict[str, tuple[str, str]] = {}
+        if providers_yaml.exists():
+            raw_p = yaml.safe_load(providers_yaml.read_text(encoding="utf-8")) or {}
+            for pname, pdata in (raw_p.get("providers") or {}).items():
+                yaml_models[pname] = list((pdata.get("models") or {}).keys())
+                if pdata.get("base_url") and pdata.get("api_key_env"):
+                    yaml_urls[pname] = (str(pdata["base_url"]).rstrip("/"), str(pdata["api_key_env"]))
+
+        fallback = yaml_models.get(provider, [])
+        now = time.monotonic()
+        cached = model_cache.get(provider)
+        if cached and (now - cached[0]) < 300:
+            return jsonify({"provider": provider, "models": cached[1], "source": "cache"})
+
+        if provider not in yaml_urls:
+            return jsonify({"provider": provider, "models": fallback, "source": "config"})
+
+        base_url, key_env = yaml_urls[provider]
+        api_key = os.getenv(key_env, "").strip()
+        if not api_key:
+            try:
+                rows = ro_db.query("SELECT value_enc, is_secret FROM bot_settings WHERE key = ?", [key_env])
+                if rows:
+                    raw_v = str(rows[0]["value_enc"])
+                    api_key = decrypt_value(raw_v, enc_secret) if rows[0].get("is_secret") else raw_v
+            except Exception:
+                api_key = ""
+
+        if not api_key:
+            return jsonify({"provider": provider, "models": fallback, "source": "config"})
+
+        try:
+            resp = httpx.get(
+                f"{base_url}/models",
+                headers={"Authorization": f"Bearer {api_key}"},
+                timeout=6.0,
+            )
+            if resp.status_code != 200:
+                return jsonify({"provider": provider, "models": fallback, "source": "config"})
+            raw_ids = [str(m["id"]) for m in resp.json().get("data", []) if "id" in m]
+            if provider == "openrouter":
+                live = sorted(mid for mid in raw_ids if mid.endswith(":free"))
+            elif provider == "gemini":
+                skip = ("tts", "image", "embedding", "native-audio", "aqa", "veo", "imagen")
+                live = sorted(
+                    {
+                        mid.removeprefix("models/")
+                        for mid in raw_ids
+                        if "gemini" in mid.lower() and not any(s in mid.lower() for s in skip)
+                    }
+                )
+            elif provider == "groq":
+                skip = ("whisper", "tts", "guard")
+                live = sorted(mid for mid in raw_ids if not any(s in mid.lower() for s in skip))
+            else:
+                live = sorted(raw_ids)
+
+            merged = list(dict.fromkeys([*fallback, *live])) if live else fallback
+            model_cache[provider] = (now, merged)
+            return jsonify({"provider": provider, "models": merged, "source": "live"})
+        except Exception:
+            return jsonify({"provider": provider, "models": fallback, "source": "config"})
 
     @app.route("/settings", methods=["GET", "POST"])
     @login_required

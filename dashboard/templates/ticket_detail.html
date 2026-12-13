@@ -15,6 +15,23 @@
   {% if detail.ticket.reason %}<p style="margin-top:12px;"><strong>Reason:</strong> {{ detail.ticket.reason }}</p>{% endif %}
 </div>
 
+<div class="card" style="margin-bottom:16px;">
+  <h3 style="margin-top:0;">Full Ticket Pipeline (Received &rarr; PR Created)</h3>
+  <div class="strip" style="gap:10px;">
+    {% for st in detail.pipeline_stages %}
+    <div class="strip-item" style="min-width:110px; flex:1;">
+      <div style="font-size:0.78rem; color:var(--muted); margin-bottom:4px;">{{ loop.index }}. {{ st.label }}</div>
+      <span class="badge {% if st.status == 'done' %}ok{% elif st.status == 'failed' %}fail{% else %}warn{% endif %}">
+        {{ st.status }}
+      </span>
+      {% if st.duration_ms is not none %}
+      <span style="font-size:0.74rem; color:var(--muted); margin-left:4px;">{{ st.duration_ms }}ms</span>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
 <div class="charts-grid">
   <div class="card">
     <h3 style="margin-top:0;">Tokens by Role</h3>

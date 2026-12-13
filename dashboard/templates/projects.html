@@ -119,13 +119,17 @@
                 </select>
               </td>
               <td>
-                <select name="role_row_provider[]" style="padding:7px; border-radius:8px; background:var(--surface-2); color:var(--text); border:1px solid var(--border);">
+                <select name="role_row_provider[]" class="provider-select" onchange="onProviderChange(this)" style="padding:7px; border-radius:8px; background:var(--surface-2); color:var(--text); border:1px solid var(--border);">
                   {% for pname in provider_models.keys() %}
                   <option value="{{ pname }}" {% if rdata.provider == pname %}selected{% endif %}>{{ pname }}</option>
                   {% endfor %}
                 </select>
               </td>
-              <td><input type="text" name="role_row_model[]" list="models_datalist" value="{{ rdata.model }}" style="width:100%; padding:7px; border-radius:8px; background:var(--surface-2); color:var(--text); border:1px solid var(--border);"></td>
+              <td>
+                <select name="role_row_model[]" class="model-select" data-selected="{{ rdata.model }}" style="width:100%; padding:7px; border-radius:8px; background:var(--surface-2); color:var(--text); border:1px solid var(--border);">
+                  <option value="{{ rdata.model }}" selected>{{ rdata.model }}</option>
+                </select>
+              </td>
               <td><input type="password" name="role_row_api_key[]" placeholder="Leave blank to keep current" autocomplete="off" style="width:100%; padding:7px; border-radius:8px; background:var(--surface-2); color:var(--text); border:1px solid var(--border);"></td>
               <td><button type="button" class="btn btn-secondary" onclick="this.closest('tr').remove()">Remove</button></td>
             </tr>
@@ -138,11 +142,13 @@
                 </select>
               </td>
               <td>
-                <select name="role_row_provider[]" style="padding:7px; border-radius:8px; background:var(--surface-2); color:var(--text); border:1px solid var(--border);">
+                <select name="role_row_provider[]" class="provider-select" onchange="onProviderChange(this)" style="padding:7px; border-radius:8px; background:var(--surface-2); color:var(--text); border:1px solid var(--border);">
                   {% for pname in provider_models.keys() %}<option value="{{ pname }}">{{ pname }}</option>{% endfor %}
                 </select>
               </td>
-              <td><input type="text" name="role_row_model[]" list="models_datalist" placeholder="e.g. openai/gpt-oss-120b" style="width:100%; padding:7px; border-radius:8px; background:var(--surface-2); color:var(--text); border:1px solid var(--border);"></td>
+              <td>
+                <select name="role_row_model[]" class="model-select" data-selected="" style="width:100%; padding:7px; border-radius:8px; background:var(--surface-2); color:var(--text); border:1px solid var(--border);"></select>
+              </td>
               <td><input type="password" name="role_row_api_key[]" placeholder="gsk_... or provider key" autocomplete="off" style="width:100%; padding:7px; border-radius:8px; background:var(--surface-2); color:var(--text); border:1px solid var(--border);"></td>
               <td><button type="button" class="btn btn-secondary" onclick="this.closest('tr').remove()">Remove</button></td>
             </tr>
@@ -162,13 +168,61 @@
 {% endblock %}
 {% block scripts %}
 <script>
+  const PROVIDER_MODELS = {{ provider_models|tojson }};
+
+  function populateModelSelect(selectEl, models, preferred) {
+    const current = preferred || selectEl.dataset.selected || selectEl.value;
+    selectEl.innerHTML = "";
+    const list = models && models.length ? models : [];
+    if (current && !list.includes(current)) {
+      list.unshift(current);
+    }
+    list.forEach(function (m) {
+      const opt = document.createElement("option");
+      opt.value = m;
+      opt.textContent = m;
+      if (m === current) opt.selected = true;
+      selectEl.appendChild(opt);
+    });
+  }
+
+  async function onProviderChange(provSelect, keepSelected) {
+    const row = provSelect.closest("tr");
+    const modSelect = row && row.querySelector(".model-select");
+    if (!modSelect) return;
+    const provider = provSelect.value;
+    const preferred = keepSelected ? (modSelect.dataset.selected || modSelect.value) : "";
+    populateModelSelect(modSelect, PROVIDER_MODELS[provider] || [], preferred);
+
+    try {
+      const resp = await fetch("/api/provider-models?provider=" + encodeURIComponent(provider));
+      if (resp.ok) {
+        const data = await resp.json();
+        if (data.models && data.models.length) {
+          PROVIDER_MODELS[provider] = data.models;
+          populateModelSelect(modSelect, data.models, preferred || modSelect.value);
+        }
+      }
+    } catch (_err) {}
+  }
+
   function addLlmRow() {
     const tbody = document.getElementById("llmRowsBody");
     const first = tbody.querySelector(".llm-row");
     if (!first) return;
     const clone = first.cloneNode(true);
     clone.querySelectorAll("input").forEach(function (inp) { inp.value = ""; });
+    const modSel = clone.querySelector(".model-select");
+    if (modSel) modSel.dataset.selected = "";
     tbody.appendChild(clone);
+    const provSel = clone.querySelector(".provider-select");
+    if (provSel) onProviderChange(provSel, false);
   }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    document.querySelectorAll(".llm-row .provider-select").forEach(function (provSel) {
+      onProviderChange(provSel, true);
+    });
+  });
 </script>
 {% endblock %}

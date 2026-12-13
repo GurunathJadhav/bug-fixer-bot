@@ -285,6 +285,37 @@ def get_ticket_detail(db: ReadOnlyDB, jira_key: str) -> dict[str, Any] | None:
         role = str(c["role"])
         role_tokens[role] = role_tokens.get(role, 0) + int(c["input_tokens"]) + int(c["output_tokens"])
 
+    step_by_name: dict[str, dict[str, Any]] = {str(s["name"]): s for s in steps}
+
+    def _stage_state(names: list[str]) -> tuple[str, int | None]:
+        matched = [step_by_name[n] for n in names if n in step_by_name]
+        if not matched:
+            return "pending", None
+        last = matched[-1]
+        return ("done" if last["status"] == "ok" else "failed"), int(last.get("duration_ms") or 0)
+
+    pr_done = any(fx.get("pr_url") for fx in fixes) or ticket.get("status") in {"pr_opened", "merged"}
+    pipeline_defs = [
+        ("Ticket Received", "done" if ticket.get("received_at") else "pending", None),
+        ("Jira Poll", *_stage_state(["poll_jira"])),
+        ("OCR / Intake", *_stage_state(["ocr"])),
+        ("Analyze", *_stage_state(["analyze"])),
+        ("Clone Repo", *_stage_state(["clone"])),
+        ("Select Files", *_stage_state(["select_files"])),
+        ("Plan", *_stage_state(["plan"])),
+        ("Code", *_stage_state(["code_loop_1", "code_loop_2"])),
+        ("Test", *_stage_state(["test_loop_1", "test_loop_2"])),
+        ("Review", *_stage_state(["review_loop_1", "review_loop_2"])),
+        (
+            "PR Created",
+            "done" if pr_done else ("done" if ticket.get("status") == "dry_run_fixed" else "pending"),
+            step_by_name.get("open_pr", {}).get("duration_ms"),
+        ),
+    ]
+    pipeline_stages = [
+        {"label": lbl, "status": st, "duration_ms": dur} for lbl, st, dur in pipeline_defs
+    ]
+
     return {
         "ticket": ticket,
         "runs": runs,
@@ -293,6 +324,7 @@ def get_ticket_detail(db: ReadOnlyDB, jira_key: str) -> dict[str, Any] | None:
         "fixes": fixes,
         "events": events,
         "role_tokens": {"labels": list(role_tokens.keys()), "values": list(role_tokens.values())},
+        "pipeline_stages": pipeline_stages,
     }
 
 
