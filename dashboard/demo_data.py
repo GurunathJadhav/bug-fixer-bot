@@ -23,7 +23,12 @@ def get_demo_ro_db(schema_path: Path | str = "schema.sql") -> ReadOnlyDB:
     if demo_path.exists():
         demo_path.unlink()
 
-    db = Database(sqlite_path=str(demo_path), schema_path=schema_path)
+    db = Database(
+        turso_url="",
+        turso_token="",
+        sqlite_path=str(demo_path),
+        schema_path=schema_path,
+    )
     db.init_schema()
     _populate_demo_data(db)
 
