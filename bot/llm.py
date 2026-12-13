@@ -100,7 +100,7 @@ class LLMClient:
             filtered: list[RoleTarget] = []
             for t in targets:
                 pcfg = self.config.providers.get(t.provider)
-                if not pcfg or not pcfg.is_configured():
+                if not pcfg or not (t.api_key or pcfg.is_configured()):
                     continue
                 available = self._verified_models.get(t.provider)
                 if available is None or t.model in available:
@@ -155,7 +155,12 @@ class LLMClient:
                 continue
             resp.raise_for_status()
             data = resp.json()
-            content = data["choices"][0]["message"]["content"]
+            msg = data["choices"][0]["message"]
+            content = msg.get("content")
+            if not (content or "").strip():
+                raise ValueError(
+                    f"Provider {target.provider}/{target.model} returned empty content"
+                )
             usage = data.get("usage") or {}
             in_tok = int(usage.get("prompt_tokens") or estimate_tokens(json.dumps(messages)))
             out_tok = int(usage.get("completion_tokens") or estimate_tokens(content))
@@ -180,7 +185,9 @@ class LLMClient:
             max_tokens=max_tokens,
             temperature=0.1,
         )
-        content = out["choices"][0]["message"]["content"]
+        content = out["choices"][0]["message"].get("content") or ""
+        if not content.strip():
+            raise ValueError("local_llama_cpp returned empty content")
         usage = out.get("usage") or {}
         in_tok = int(usage.get("prompt_tokens") or estimate_tokens(json.dumps(messages)))
         out_tok = int(usage.get("completion_tokens") or estimate_tokens(content))
@@ -327,9 +334,9 @@ class LLMClient:
             {"role": "user", "content": user_prompt},
         ]
         last_error: str = ""
-        for attempt in range(2):
+        for attempt in range(3):
             call_messages = list(messages)
-            if attempt == 1:
+            if attempt >= 1:
                 call_messages.append(
                     {
                         "role": "user",
@@ -345,11 +352,16 @@ class LLMClient:
                 run_id=run_id,
                 max_output_tokens=max_output_tokens,
             )
-            raw = result.content.strip()
+            raw = (result.content or "").strip()
             if raw.startswith("```"):
                 raw = raw.strip("`")
                 if raw.startswith("json"):
                     raw = raw[4:].strip()
+            if raw and not raw.startswith("{"):
+                start_idx = raw.find("{")
+                end_idx = raw.rfind("}")
+                if start_idx != -1 and end_idx > start_idx:
+                    raw = raw[start_idx : end_idx + 1]
             try:
                 parsed = schema_model.model_validate_json(raw)
                 return parsed, result

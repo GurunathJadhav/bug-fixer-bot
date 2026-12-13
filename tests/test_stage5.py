@@ -82,3 +82,58 @@ def test_seed_demo_and_dashboard_queries(tmp_path: Path):
 
     lim_data = get_limits_data(ro, GlobalFilters(), ROOT / "providers.yaml")
     assert len(lim_data["gauges"]) > 0
+
+
+def test_empty_content_triggers_fallback_and_prose_json_extraction(
+    monkeypatch: pytest.MonkeyPatch, tmp_db: Database
+):
+    import httpx
+    from pydantic import BaseModel
+
+    class DummyOut(BaseModel):
+        approved: bool
+        summary: str
+
+    monkeypatch.setenv("OPENROUTER_API_KEY", "or-key")
+    monkeypatch.setenv("GROQ_API_KEY", "groq-key")
+
+    calls: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content.decode("utf-8"))
+        calls.append(body["model"])
+        if body["model"] == "nvidia/nemotron-3-ultra-550b-a55b:free":
+            return httpx.Response(
+                200,
+                json={
+                    "choices": [{"message": {"content": None, "reasoning": "thinking..."}}],
+                    "usage": {"prompt_tokens": 100, "completion_tokens": 900},
+                },
+            )
+        return httpx.Response(
+            200,
+            json={
+                "choices": [
+                    {
+                        "message": {
+                            "content": 'Here is the review:\n{"approved": true, "summary": "Looks good"}'
+                        }
+                    }
+                ],
+                "usage": {"prompt_tokens": 120, "completion_tokens": 30},
+            },
+        )
+
+    transport = httpx.MockTransport(handler)
+    cfg = load_config(ROOT)
+    # Put openrouter nemotron first, groq second
+    cfg.roles["reviewer"] = [
+        cfg.roles["reviewer"][1],
+        cfg.roles["reviewer"][0],
+    ]
+    llm = LLMClient(config=cfg, db=tmp_db, http_client=httpx.Client(transport=transport))
+    parsed, res = llm.complete_json("reviewer", "sys", "usr", DummyOut, run_id="r_null")
+    assert parsed.approved is True
+    assert parsed.summary == "Looks good"
+    assert res.was_fallback is True
+    assert calls == ["nvidia/nemotron-3-ultra-550b-a55b:free", "openai/gpt-oss-120b"]

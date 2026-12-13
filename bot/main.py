@@ -86,7 +86,13 @@ def apply_project_overrides(config: BotConfig, proj: dict | None) -> str | None:
     if not proj:
         return None
     keys = proj.get("llm_api_keys") or {}
-    for env_k in ("GROQ_API_KEY", "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_API_TOKEN"):
+    for env_k in (
+        "GROQ_API_KEY",
+        "GEMINI_API_KEY",
+        "OPENROUTER_API_KEY",
+        "CLOUDFLARE_ACCOUNT_ID",
+        "CLOUDFLARE_API_TOKEN",
+    ):
         if keys.get(env_k):
             os.environ[env_k] = str(keys[env_k])
 
