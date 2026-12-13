@@ -85,7 +85,8 @@ class LLMClient:
                 )
                 if resp.status_code == 200:
                     data = resp.json()
-                    ids = {m["id"] for m in data.get("data", []) if "id" in m}
+                    raw_ids = [m["id"] for m in data.get("data", []) if "id" in m]
+                    ids = set(raw_ids) | {mid.removeprefix("models/") for mid in raw_ids}
                     self._verified_models[pname] = ids
                 else:
                     logger.warning("Provider %s /models returned %s; keeping configured list", pname, resp.status_code)

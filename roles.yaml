@@ -18,6 +18,10 @@ roles:
     - provider: groq
       model: openai/gpt-oss-20b
       reasoning_effort: medium
+    - provider: gemini
+      model: gemini-2.5-flash
+    - provider: openrouter
+      model: meta-llama/llama-3.3-70b-instruct:free
     - provider: cloudflare_workers_ai
       model: "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
     - provider: local_llama_cpp
@@ -29,6 +33,10 @@ roles:
     - provider: groq
       model: openai/gpt-oss-120b
       reasoning_effort: medium
+    - provider: openrouter
+      model: qwen/qwen3-coder:free
+    - provider: gemini
+      model: gemini-2.5-flash
     - provider: cloudflare_workers_ai
       model: "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
     - provider: local_llama_cpp
@@ -39,6 +47,10 @@ roles:
     - provider: groq
       model: openai/gpt-oss-120b
       reasoning_effort: medium
+    - provider: gemini
+      model: gemini-2.5-flash
+    - provider: openrouter
+      model: meta-llama/llama-3.3-70b-instruct:free
     - provider: cloudflare_workers_ai
       model: "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
     - provider: local_llama_cpp
