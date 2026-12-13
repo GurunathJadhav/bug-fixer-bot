@@ -120,8 +120,12 @@ def _get_csrf(html: str) -> str:
 def test_auth_csrf_rate_limit_and_headers(seeded_app):
     client = seeded_app.test_client()
 
-    # Unauthenticated access redirects to /login
-    resp = client.get("/")
+    # Unauthenticated GET / renders landing page; protected /tickets redirects to /login
+    landing_resp = client.get("/")
+    assert landing_resp.status_code == 200
+    assert "Try Live Demo" in landing_resp.get_data(as_text=True)
+
+    resp = client.get("/tickets")
     assert resp.status_code == 302
     assert "/login" in resp.headers["Location"]
     assert resp.headers["X-Frame-Options"] == "DENY"
@@ -236,3 +240,45 @@ def test_open_vs_merged_prs_and_daily_limits(tmp_path: Path):
 
     lim = get_limits_data(ro, GlobalFilters(provider="gemini"), "providers.yaml")
     assert any(g["provider"] == "gemini" and g["model"] == "gemini-2.5-flash" for g in lim["gauges"])
+
+
+def test_demo_mode_routes_and_read_only_guardrails(seeded_app):
+    client = seeded_app.test_client()
+
+    # Demo login via credentials demo/demo
+    login_html = client.get("/login").get_data(as_text=True)
+    csrf = _get_csrf(login_html)
+    res = client.post(
+        "/login",
+        data={"csrf_token": csrf, "username": "demo", "password": "demo"},
+        follow_redirects=False,
+    )
+    assert res.status_code == 302
+
+    for path in [
+        "/",
+        "/projects",
+        "/tickets",
+        "/tickets/DEMO-1",
+        "/fixes",
+        "/fixes/1",
+        "/llm",
+        "/limits",
+        "/failures",
+        "/runs",
+        "/api/drilldown?kind=tickets",
+        "/export/tickets.csv",
+    ]:
+        r = client.get(path)
+        assert r.status_code == 200, f"Demo failed on {path}"
+        if path == "/":
+            html = r.get_data(as_text=True)
+            assert "DEMO MODE" in html
+            assert "Tokens &amp; Settings" not in html
+
+    # Settings and write endpoints must be blocked (403) in Demo Mode
+    assert client.get("/settings").status_code == 403
+    proj_html = client.get("/projects").get_data(as_text=True)
+    csrf2 = _get_csrf(proj_html)
+    assert client.post("/projects", data={"csrf_token": csrf2, "action": "save", "name": "hack"}).status_code == 403
+    assert client.post("/api/trigger-bot", data={"csrf_token": csrf2}).status_code == 403

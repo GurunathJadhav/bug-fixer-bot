@@ -27,13 +27,16 @@
     <a href="{{ url_for('limits', **filters.to_dict()) }}" class="{% if active_page == 'limits' %}active{% endif %}">Limits</a>
     <a href="{{ url_for('failures', **filters.to_dict()) }}" class="{% if active_page == 'failures' %}active{% endif %}">Failures</a>
     <a href="{{ url_for('runs', **filters.to_dict()) }}" class="{% if active_page == 'runs' %}active{% endif %}">Runs &amp; Health</a>
+    {% if not is_demo %}
     <a href="{{ url_for('settings') }}" class="{% if active_page == 'settings' %}active{% endif %}">Tokens &amp; Settings</a>
+    {% endif %}
   </nav>
   <div class="topbar-actions">
+    {% if is_demo %}<span class="badge warn">DEMO MODE (Read-Only)</span>{% endif %}
     <button type="button" class="btn btn-secondary" onclick="toggleTheme()" aria-label="Toggle color theme">Theme</button>
     <form method="post" action="{{ url_for('logout') }}" style="margin:0;">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-      <button type="submit" class="btn btn-secondary">Logout</button>
+      <button type="submit" class="btn btn-secondary">{{ 'Exit Demo' if is_demo else 'Logout' }}</button>
     </form>
   </div>
 </header>

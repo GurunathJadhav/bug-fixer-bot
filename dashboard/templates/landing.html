@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% set show_filters = false %}
+{% set show_charts = false %}
+{% block title %}Bug Fixer Bot — Autonomous Jira-to-PR AI Agent{% endblock %}
+{% block content %}
+<div style="max-width:1120px; margin:24px auto 48px;">
+  <div class="card" style="padding:36px 32px; margin-bottom:22px; position:relative; overflow:hidden;">
+    <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px; margin-bottom:18px;">
+      <div class="brand" style="font-size:1.2rem;">
+        <span class="brand-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4"/><path d="M12 18v4"/><path d="m4.93 4.93 2.83 2.83"/><path d="m16.24 16.24 2.83 2.83"/><path d="M2 12h4"/><path d="M18 12h4"/><circle cx="12" cy="12" r="4"/></svg>
+        </span>
+        <span>Bug Fixer Bot</span>
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-secondary" onclick="toggleTheme()">Theme</button>
+        <a href="{{ url_for('login') }}" class="btn btn-secondary">Admin Login</a>
+        <a href="{{ url_for('demo_login') }}" class="btn">Try Live Demo</a>
+      </div>
+    </div>
+
+    <span class="badge ok" style="margin-bottom:12px;">Zero-Cost Free-Tier Architecture · Human-in-the-Loop PRs</span>
+    <h1 style="font-size:2.15rem; font-weight:800; margin:10px 0 12px; max-width:780px;">
+      Autonomous Jira-to-PR Bug Fixing with Full LLM Observability
+    </h1>
+    <p style="color:var(--muted); font-size:1.02rem; max-width:760px; margin:0 0 22px;">
+      Bug Fixer Bot listens to Jira tickets assigned to the bot, extracts screenshots locally with Tesseract OCR,
+      plans and codes minimal unified diffs across multi-provider free-tier LLMs, runs your test suite, reviews the diff
+      with a distinct model family, and opens a human-reviewed PR targeting <code class="mono">develop</code>.
+    </p>
+
+    <div style="display:flex; flex-wrap:wrap; gap:12px; align-items:center;">
+      <a href="{{ url_for('demo_login') }}" class="btn">Launch Interactive Demo Dashboard</a>
+      <a href="{{ url_for('login') }}" class="btn btn-secondary">Sign In with Credentials</a>
+      <span style="font-size:0.84rem; color:var(--muted);">
+        Demo Login: <code class="mono">demo</code> / <code class="mono">demo</code> (read-only sanitized data, zero real credentials)
+      </span>
+    </div>
+  </div>
+
+  <div class="kpi-grid" style="margin-bottom:22px;">
+    <div class="card">
+      <div class="kpi-label">1. Instant Trigger</div>
+      <div style="font-weight:700; margin-top:8px;">Jira WebHook &rarr; GitHub Actions</div>
+      <p style="color:var(--muted); font-size:0.85rem; margin:6px 0 0;">Signed webhook dispatches an ephemeral runner automatically on ticket creation or update.</p>
+    </div>
+    <div class="card">
+      <div class="kpi-label">2. Safe Intake</div>
+      <div style="font-weight:700; margin-top:8px;">Local OCR &amp; Secret Redaction</div>
+      <p style="color:var(--muted); font-size:0.85rem; margin:6px 0 0;">Tesseract extracts screenshot text locally; keys/emails are redacted and untrusted text is sandboxed.</p>
+    </div>
+    <div class="card">
+      <div class="kpi-label">3. Multi-LLM Fallback</div>
+      <div style="font-weight:700; margin-top:8px;">Groq · Gemini · OpenRouter · Local</div>
+      <p style="color:var(--muted); font-size:0.85rem; margin:6px 0 0;">Per-role models with RPM/TPM/TPD rate limiting, 429 backoff, and automatic fallback.</p>
+    </div>
+    <div class="card">
+      <div class="kpi-label">4. Guardrailed PRs</div>
+      <div style="font-weight:700; margin-top:8px;">Test + Reviewer Loop &rarr; PR</div>
+      <p style="color:var(--muted); font-size:0.85rem; margin:6px 0 0;">Protected paths blocked, tests must pass, distinct reviewer model checks diff, never auto-merges.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 class="card-title"><span>11-Stage Autonomous Pipeline</span><span class="badge">Inspectable in Demo Mode</span></h3>
+    <div class="strip">
+      <span class="strip-item">1. Jira Webhook / Poll</span>
+      <span class="strip-item">2. Local Tesseract OCR</span>
+      <span class="strip-item">3. Analyzer Validation</span>
+      <span class="strip-item">4. Repo Clone (develop)</span>
+      <span class="strip-item">5. Helper File Selection</span>
+      <span class="strip-item">6. Planner &amp; Path Guard</span>
+      <span class="strip-item">7. Coder Unified Diff</span>
+      <span class="strip-item">8. Test Suite Run</span>
+      <span class="strip-item">9. Independent Reviewer</span>
+      <span class="strip-item">10. Branch &amp; PR Opened</span>
+      <span class="strip-item">11. Jira Link-Back &amp; Sync</span>
+    </div>
+  </div>
+</div>
+{% endblock %}

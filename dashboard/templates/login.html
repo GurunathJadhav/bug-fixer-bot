@@ -33,5 +33,14 @@
     </div>
     <button type="submit" class="btn" style="width:100%; justify-content:center;">Sign In</button>
   </form>
+  <hr style="border:none; border-top:1px solid var(--border); margin:18px 0;">
+  <div style="text-align:center;">
+    <a href="{{ url_for('demo_login') }}" class="btn btn-secondary" style="width:100%; justify-content:center; margin-bottom:10px;">
+      Try Live Demo (Read-Only)
+    </a>
+    <div style="font-size:0.8rem; color:var(--muted);">
+      Demo Credentials — Username: <code class="mono">demo</code> · Password: <code class="mono">demo</code>
+    </div>
+  </div>
 </div>
 {% endblock %}

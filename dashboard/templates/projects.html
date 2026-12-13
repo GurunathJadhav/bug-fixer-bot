@@ -26,14 +26,18 @@
           <td>{{ p.success_rate }}%</td>
           <td>{{ "{:,}".format(p.tokens_used) }}</td>
           <td style="display:flex; gap:6px;">
+            {% if not is_demo %}
             <a class="btn btn-secondary" href="{{ url_for('projects', edit=p.name) }}">Edit</a>
+            {% endif %}
             <a class="btn btn-secondary" href="{{ url_for('tickets', application=p.name) }}">Tickets</a>
+            {% if not is_demo %}
             <form method="post" action="{{ url_for('projects') }}" style="margin:0;">
               <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
               <input type="hidden" name="action" value="delete">
               <input type="hidden" name="name" value="{{ p.name }}">
               <button type="submit" class="btn btn-secondary">Delete</button>
             </form>
+            {% endif %}
           </td>
         </tr>
         {% else %}
@@ -44,6 +48,14 @@
   </div>
 </div>
 
+{% if is_demo %}
+<div class="card">
+  <h3 class="card-title"><span>Read-Only Demo Mode</span><span class="badge warn">Credentials Hidden</span></h3>
+  <p style="color:var(--muted); margin:0;">
+    Project creation, editing, deletion, API keys, and webhook secrets are disabled in Demo Mode.
+  </p>
+</div>
+{% else %}
 <div class="card">
   <h2 style="margin-top:0;">Create / Update Project</h2>
   <p style="color:var(--muted); margin-top:-4px; margin-bottom:14px;">
@@ -165,6 +177,7 @@
     <button type="submit" class="btn" {% if not can_write %}disabled{% endif %}>Save Project</button>
   </form>
 </div>
+{% endif %}
 {% endblock %}
 {% block scripts %}
 <script>

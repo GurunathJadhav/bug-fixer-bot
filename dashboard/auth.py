@@ -64,11 +64,27 @@ def validate_csrf(req: Request) -> None:
         abort(403, description="Invalid CSRF token")
 
 
+def is_demo_session() -> bool:
+    return bool(session.get("admin_authenticated") and session.get("user_role") == "demo")
+
+
 def login_required(view: Callable) -> Callable:
     @wraps(view)
     def wrapped(*args, **kwargs):
         if not session.get("admin_authenticated"):
             return redirect(url_for("login", next=request.path))
+        return view(*args, **kwargs)
+
+    return wrapped
+
+
+def admin_required(view: Callable) -> Callable:
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        if not session.get("admin_authenticated"):
+            return redirect(url_for("login", next=request.path))
+        if is_demo_session():
+            abort(403, description="Admin access required; Demo Mode is read-only.")
         return view(*args, **kwargs)
 
     return wrapped

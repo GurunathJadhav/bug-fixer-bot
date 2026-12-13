@@ -18,13 +18,16 @@ from bot.db import utc_now_iso
 from bot.hooks import sign_payload
 from dashboard.auth import (
     LoginRateLimiter,
+    admin_required,
     apply_security_headers,
     get_csrf_token,
+    is_demo_session,
     login_required,
     validate_csrf,
     verify_admin_password,
 )
 from dashboard.db import ReadOnlyDB, SettingsStore
+from dashboard.demo_data import get_demo_ro_db
 from dashboard.queries import (
     GlobalFilters,
     get_failures_data,
@@ -131,8 +134,9 @@ def create_app(
 
     @app.context_processor
     def inject_globals():
-        pub_jira = jira_public_url
-        if not pub_jira:
+        demo = is_demo_session()
+        pub_jira = "https://demo-jira.example.com" if demo else jira_public_url
+        if not pub_jira and not demo:
             try:
                 rows = ro_db.query("SELECT value_enc FROM bot_settings WHERE key = 'JIRA_BASE_URL_PUBLIC'")
                 if rows and rows[0].get("value_enc"):
@@ -142,7 +146,22 @@ def create_app(
         return {
             "csrf_token": get_csrf_token(),
             "jira_base_url": pub_jira,
+            "is_demo": demo,
         }
+
+    schema_file = Path(__file__).resolve().parent.parent / "schema.sql"
+
+    def active_db() -> ReadOnlyDB:
+        return get_demo_ro_db(schema_file) if is_demo_session() else ro_db
+
+    @app.route("/demo", methods=["GET", "POST"])
+    def demo_login():
+        if request.method == "POST":
+            validate_csrf(request)
+        session.clear()
+        session["admin_authenticated"] = True
+        session["user_role"] = "demo"
+        return redirect(url_for("overview"))
 
     @app.route("/login", methods=["GET", "POST"])
     def login():
@@ -153,9 +172,15 @@ def create_app(
             ip = request.remote_addr or "unknown"
             if limiter.is_blocked(ip):
                 flash("Too many failed login attempts. Please wait a few minutes.", "error")
-                return render_template("login.html"), 429
+                return render_template("login.html", require_username=bool(expected_username)), 429
             pw = request.form.get("password", "")
             uname = request.form.get("username", "").strip()
+            if hmac.compare_digest(uname.lower(), "demo") and hmac.compare_digest(pw, "demo"):
+                limiter.reset(ip)
+                session.clear()
+                session["admin_authenticated"] = True
+                session["user_role"] = "demo"
+                return redirect(url_for("overview"))
             user_ok = True
             if expected_username:
                 user_ok = bool(uname and hmac.compare_digest(uname, expected_username))
@@ -163,6 +188,7 @@ def create_app(
                 limiter.reset(ip)
                 session.clear()
                 session["admin_authenticated"] = True
+                session["user_role"] = "admin"
                 next_url = request.args.get("next") or url_for("overview")
                 if not next_url.startswith("/"):
                     next_url = url_for("overview")
@@ -180,15 +206,16 @@ def create_app(
         return redirect(url_for("login"))
 
     @app.route("/")
-    @login_required
     def overview():
+        if not session.get("admin_authenticated"):
+            return render_template("landing.html")
         f = _extract_filters()
         return render_template(
             "overview.html",
             active_page="overview",
             filters=f,
-            filter_options=get_filter_options(ro_db),
-            data=get_overview_data(ro_db, f),
+            filter_options=get_filter_options(active_db()),
+            data=get_overview_data(active_db(), f),
         )
 
     @app.route("/tickets")
@@ -199,21 +226,21 @@ def create_app(
             "tickets.html",
             active_page="tickets",
             filters=f,
-            filter_options=get_filter_options(ro_db),
-            data=get_tickets_data(ro_db, f),
+            filter_options=get_filter_options(active_db()),
+            data=get_tickets_data(active_db(), f),
         )
 
     @app.route("/tickets/<jira_key>")
     @login_required
     def ticket_detail(jira_key: str):
-        detail = get_ticket_detail(ro_db, jira_key)
+        detail = get_ticket_detail(active_db(), jira_key)
         if not detail:
             abort(404)
         return render_template(
             "ticket_detail.html",
             active_page="tickets",
             filters=_extract_filters(),
-            filter_options=get_filter_options(ro_db),
+            filter_options=get_filter_options(active_db()),
             detail=detail,
         )
 
@@ -225,21 +252,21 @@ def create_app(
             "fixes.html",
             active_page="fixes",
             filters=f,
-            filter_options=get_filter_options(ro_db),
-            data=get_fixes_data(ro_db, f),
+            filter_options=get_filter_options(active_db()),
+            data=get_fixes_data(active_db(), f),
         )
 
     @app.route("/fixes/<int:fix_id>")
     @login_required
     def fix_detail(fix_id: int):
-        detail = get_fix_detail(ro_db, fix_id)
+        detail = get_fix_detail(active_db(), fix_id)
         if not detail:
             abort(404)
         return render_template(
             "fix_detail.html",
             active_page="fixes",
             filters=_extract_filters(),
-            filter_options=get_filter_options(ro_db),
+            filter_options=get_filter_options(active_db()),
             detail=detail,
         )
 
@@ -251,8 +278,8 @@ def create_app(
             "llm.html",
             active_page="llm",
             filters=f,
-            filter_options=get_filter_options(ro_db),
-            data=get_llm_usage_data(ro_db, f),
+            filter_options=get_filter_options(active_db()),
+            data=get_llm_usage_data(active_db(), f),
         )
 
     @app.route("/limits")
@@ -263,8 +290,8 @@ def create_app(
             "limits.html",
             active_page="limits",
             filters=f,
-            filter_options=get_filter_options(ro_db),
-            data=get_limits_data(ro_db, f, providers_yaml),
+            filter_options=get_filter_options(active_db()),
+            data=get_limits_data(active_db(), f, providers_yaml),
         )
 
     @app.route("/failures")
@@ -275,8 +302,8 @@ def create_app(
             "failures.html",
             active_page="failures",
             filters=f,
-            filter_options=get_filter_options(ro_db),
-            data=get_failures_data(ro_db, f),
+            filter_options=get_filter_options(active_db()),
+            data=get_failures_data(active_db(), f),
         )
 
     @app.route("/runs")
@@ -287,26 +314,27 @@ def create_app(
             "runs.html",
             active_page="runs",
             filters=f,
-            filter_options=get_filter_options(ro_db),
-            data=get_runs_and_health_data(ro_db, f),
+            filter_options=get_filter_options(active_db()),
+            data=get_runs_and_health_data(active_db(), f),
         )
 
     @app.route("/export/<dataset>.csv")
     @login_required
     def export_csv(dataset: str):
         f = _extract_filters()
+        db_cur = active_db()
         if dataset == "tickets":
-            rows = get_tickets_data(ro_db, f)["tickets"]
+            rows = get_tickets_data(db_cur, f)["tickets"]
         elif dataset == "fixes":
-            rows = get_fixes_data(ro_db, f)["fixes"]
+            rows = get_fixes_data(db_cur, f)["fixes"]
         elif dataset == "llm_calls":
-            rows = get_llm_usage_data(ro_db, f)["calls"]
+            rows = get_llm_usage_data(db_cur, f)["calls"]
         elif dataset == "limits":
-            rows = get_limits_data(ro_db, f, providers_yaml)["rows"]
+            rows = get_limits_data(db_cur, f, providers_yaml)["rows"]
         elif dataset == "failures":
-            rows = get_failures_data(ro_db, f)["failed_tickets"]
+            rows = get_failures_data(db_cur, f)["failed_tickets"]
         elif dataset == "runs":
-            rows = get_runs_and_health_data(ro_db, f)["runs"]
+            rows = get_runs_and_health_data(db_cur, f)["runs"]
         else:
             abort(404)
 
@@ -325,6 +353,7 @@ def create_app(
         series = request.args.get("series", "").strip()
         f = _extract_filters()
 
+        db_cur = active_db()
         if kind == "tickets":
             if label and not f.status and request.args.get("by") == "status":
                 f.status = label
@@ -333,13 +362,13 @@ def create_app(
             elif label and request.args.get("by") == "day":
                 f.date_from = label
                 f.date_to = label
-            rows = get_tickets_data(ro_db, f)["tickets"][:25]
+            rows = get_tickets_data(db_cur, f)["tickets"][:25]
             return jsonify({"rows": rows, "page_url": url_for("tickets", **f.to_dict())})
 
         if kind == "fixes":
             if label and request.args.get("by") == "status":
                 f.status = label
-            rows = get_fixes_data(ro_db, f)["fixes"][:25]
+            rows = get_fixes_data(db_cur, f)["fixes"][:25]
             return jsonify({"rows": rows, "page_url": url_for("fixes", **f.to_dict())})
 
         if kind == "llm":
@@ -348,19 +377,19 @@ def create_app(
             elif label and request.args.get("by") == "day":
                 f.date_from = label
                 f.date_to = label
-            rows = get_llm_usage_data(ro_db, f)["calls"][:25]
+            rows = get_llm_usage_data(db_cur, f)["calls"][:25]
             return jsonify({"rows": rows, "page_url": url_for("llm_usage", **f.to_dict())})
 
         if kind == "limits":
-            rows = get_limits_data(ro_db, f, providers_yaml)["rows"][:25]
+            rows = get_limits_data(db_cur, f, providers_yaml)["rows"][:25]
             return jsonify({"rows": rows, "page_url": url_for("limits", **f.to_dict())})
 
         if kind == "failures":
-            rows = get_failures_data(ro_db, f)["failed_runs"][:25]
+            rows = get_failures_data(db_cur, f)["failed_runs"][:25]
             return jsonify({"rows": rows, "page_url": url_for("failures", **f.to_dict())})
 
         if kind == "runs":
-            rows = get_runs_and_health_data(ro_db, f)["runs"][:25]
+            rows = get_runs_and_health_data(db_cur, f)["runs"][:25]
             return jsonify({"rows": rows, "page_url": url_for("runs", **f.to_dict())})
 
         return jsonify({"rows": [], "page_url": url_for("overview")})
@@ -436,10 +465,12 @@ def create_app(
             return jsonify({"provider": provider, "models": fallback, "source": "config"})
 
     @app.route("/settings", methods=["GET", "POST"])
-    @login_required
+    @admin_required
     def settings():
         if request.method == "POST":
             validate_csrf(request)
+            if is_demo_session():
+                abort(403, description="Demo Mode is read-only.")
             if not s_store.can_write():
                 flash("TURSO_WRITE_TOKEN is not configured on Vercel; settings are read-only.", "error")
                 return redirect(url_for("settings"))
@@ -530,6 +561,8 @@ def create_app(
         ]
         if request.method == "POST":
             validate_csrf(request)
+            if is_demo_session():
+                abort(403, description="Demo Mode is read-only.")
             if not s_store.can_write():
                 flash("TURSO_WRITE_TOKEN is required to create or update projects.", "error")
                 return redirect(url_for("projects"))
@@ -677,7 +710,7 @@ def create_app(
             for pname, pdata in (raw_p.get("providers") or {}).items():
                 provider_models[pname] = list((pdata.get("models") or {}).keys())
 
-        projects_list = get_projects_summary(ro_db)
+        projects_list = get_projects_summary(active_db())
         edit_name = request.args.get("edit", "").strip()
         edit_proj = next((p for p in projects_list if p["name"] == edit_name), None)
         if edit_proj:
@@ -751,7 +784,7 @@ def create_app(
             )
 
     @app.route("/api/trigger-bot", methods=["POST"])
-    @login_required
+    @admin_required
     def trigger_bot_now():
         validate_csrf(request)
         cfg_map = _load_bot_settings_map()
