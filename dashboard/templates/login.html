@@ -4,7 +4,16 @@
 {% block title %}Login — Bug Fixer Bot{% endblock %}
 {% block content %}
 <div class="card login-wrap">
-  <h2 style="margin-top:0;">Admin Login</h2>
+  <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
+    <span class="brand-icon" aria-hidden="true">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4"/><path d="M12 18v4"/><path d="m4.93 4.93 2.83 2.83"/><path d="m16.24 16.24 2.83 2.83"/><path d="M2 12h4"/><path d="M18 12h4"/><circle cx="12" cy="12" r="4"/></svg>
+    </span>
+    <div>
+      <h2 style="margin:0; font-size:1.25rem;">Bug Fixer Bot</h2>
+      <div style="font-size:0.82rem; color:var(--muted);">Admin Observability &amp; Control Panel</div>
+    </div>
+  </div>
+  <hr style="border:none; border-top:1px solid var(--border); margin:16px 0;">
   {% with messages = get_flashed_messages() %}
     {% for msg in messages %}
       <div class="flash">{{ msg }}</div>
@@ -15,12 +24,12 @@
     {% if require_username %}
     <div class="filter-group" style="margin-bottom:14px;">
       <label for="username">Username</label>
-      <input id="username" type="text" name="username" required autofocus>
+      <input id="username" type="text" name="username" placeholder="Enter admin username" required autofocus>
     </div>
     {% endif %}
-    <div class="filter-group" style="margin-bottom:14px;">
+    <div class="filter-group" style="margin-bottom:18px;">
       <label for="password">Admin Password</label>
-      <input id="password" type="password" name="password" required {% if not require_username %}autofocus{% endif %}>
+      <input id="password" type="password" name="password" placeholder="Enter admin password" required {% if not require_username %}autofocus{% endif %}>
     </div>
     <button type="submit" class="btn" style="width:100%; justify-content:center;">Sign In</button>
   </form>

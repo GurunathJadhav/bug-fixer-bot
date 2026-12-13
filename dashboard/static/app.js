@@ -107,10 +107,18 @@
       return;
     }
 
-    const palette = ["#38bdf8", "#22c55e", "#f59e0b", "#a855f7", "#ef4444", "#ec4899", "#14b8a6"];
+    const palette = ["#38bdf8", "#22c55e", "#f59e0b", "#818cf8", "#ef4444", "#ec4899", "#14b8a6"];
     if (typeof Chart === "undefined") {
       renderFallbackBars(canvas, config, palette, onClickLabel);
       return;
+    }
+
+    Chart.defaults.font.family = "'Plus Jakarta Sans', Inter, system-ui, sans-serif";
+    const isLight = document.body.classList.contains("light");
+    const tickColor = isLight ? "#475569" : "#94a3b8";
+    const gridColor = isLight ? "rgba(15, 23, 42, 0.07)" : "rgba(148, 163, 184, 0.10)";
+    if (onClickLabel) {
+      canvas.style.cursor = "pointer";
     }
 
     const ctx = canvas.getContext("2d");
@@ -145,19 +153,20 @@
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        cutout: config.type === "doughnut" ? "66%" : undefined,
+        cutout: config.type === "doughnut" ? "68%" : undefined,
         plugins: {
-          legend: { labels: { color: "#94a3b8", boxWidth: 12, padding: 14 } },
+          legend: { labels: { color: tickColor, boxWidth: 12, padding: 14, font: { weight: "600", size: 12 } } },
           tooltip: {
-            backgroundColor: "#0f172a",
-            borderColor: "rgba(148,163,184,0.25)",
+            backgroundColor: isLight ? "#0f172a" : "#0b1220",
+            borderColor: "rgba(148,163,184,0.28)",
             borderWidth: 1,
             padding: 10,
+            cornerRadius: 8,
           },
         },
         scales: isRadial ? {} : {
-          x: { ticks: { color: "#94a3b8" }, grid: { display: false } },
-          y: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(148,163,184,0.10)" }, beginAtZero: true },
+          x: { ticks: { color: tickColor, font: { size: 11 } }, grid: { display: false } },
+          y: { ticks: { color: tickColor, font: { size: 11 } }, grid: { color: gridColor }, beginAtZero: true },
         },
         ...(config.options || {}),
         onClick: function (_evt, elements) {

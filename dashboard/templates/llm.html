@@ -1,6 +1,12 @@
 {% extends "base.html" %}
 {% block title %}LLM Usage — Bug Fixer Bot{% endblock %}
 {% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">LLM Usage</h1>
+    <p class="page-subtitle">Token spend by model and role, latency trends, error rate, and fallback rate.</p>
+  </div>
+</div>
 <div class="kpi-grid">
   <div class="card"><div class="kpi-label">Total Calls</div><div class="kpi-value">{{ data.metrics.total_calls }}</div></div>
   <div class="card"><div class="kpi-label">Total Tokens</div><div class="kpi-value">{{ "{:,}".format(data.metrics.total_tokens) }}</div></div>

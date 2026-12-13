@@ -4,12 +4,20 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{% block title %}Bug Fixer Bot Dashboard{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
 {% if session.get('admin_authenticated') %}
 <header class="topbar">
-  <div class="brand">Bug Fixer Bot</div>
+  <a href="{{ url_for('overview', **filters.to_dict()) }}" class="brand">
+    <span class="brand-icon" aria-hidden="true">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4"/><path d="M12 18v4"/><path d="m4.93 4.93 2.83 2.83"/><path d="m16.24 16.24 2.83 2.83"/><path d="M2 12h4"/><path d="M18 12h4"/><circle cx="12" cy="12" r="4"/></svg>
+    </span>
+    <span>Bug Fixer Bot</span>
+  </a>
   <nav class="nav" aria-label="Main Navigation">
     <a href="{{ url_for('overview', **filters.to_dict()) }}" class="{% if active_page == 'overview' %}active{% endif %}">Overview</a>
     <a href="{{ url_for('projects') }}" class="{% if active_page == 'projects' %}active{% endif %}">Projects</a>
@@ -21,8 +29,8 @@
     <a href="{{ url_for('runs', **filters.to_dict()) }}" class="{% if active_page == 'runs' %}active{% endif %}">Runs &amp; Health</a>
     <a href="{{ url_for('settings') }}" class="{% if active_page == 'settings' %}active{% endif %}">Tokens &amp; Settings</a>
   </nav>
-  <div style="display:flex; gap:8px; align-items:center;">
-    <button type="button" class="btn btn-secondary" onclick="toggleTheme()">Theme</button>
+  <div class="topbar-actions">
+    <button type="button" class="btn btn-secondary" onclick="toggleTheme()" aria-label="Toggle color theme">Theme</button>
     <form method="post" action="{{ url_for('logout') }}" style="margin:0;">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <button type="submit" class="btn btn-secondary">Logout</button>

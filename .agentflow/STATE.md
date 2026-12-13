@@ -28,11 +28,12 @@ strictness: balanced
 - in-review: none
 - blocked: none
 - next-ready: none
-- counts: backlog: 0, planning: 0, done: 9, cancelled: 0
+- counts: backlog: 0, planning: 0, done: 10, cancelled: 0
 
 ## Recent Events (last 5)
 <!-- Chronological order: <compact-utc> <event-type> <id> <summary> -->
-- 2026-12-12T16:52Z project-init bug-fixer-bot Initialized project.md (tier 1, balanced) and probed environment
+- 2026-12-13T09:14Z ticket-done T-ui-polish Completed modern UI overhaul (fonts, CSP, design system, templates, 30/30 tests)
+- 2026-12-13T09:06Z ticket-create T-ui-polish Created UI polish ticket in ACTIVE.md
 
 ## Open Blockers
 <!-- Format: - <B-id>: [human|technical] <description> (owner: <name>, needed-by: <date>) -->

@@ -1,6 +1,12 @@
 {% extends "base.html" %}
 {% block title %}Runs &amp; Health — Bug Fixer Bot{% endblock %}
 {% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Runs &amp; Health</h1>
+    <p class="page-subtitle">Workflow execution durations against the 25-minute cap and healthcheck history.</p>
+  </div>
+</div>
 <div class="card" style="margin-bottom:20px;">
   <h3 style="margin-top:0;">Run Duration vs 25-Minute Cap (1500s)</h3>
   <div class="chart-box"><canvas id="durChart"></canvas><div id="durEmpty" class="chart-empty">No completed runs yet.</div></div>

@@ -1,6 +1,12 @@
 {% extends "base.html" %}
 {% block title %}Failures — Bug Fixer Bot{% endblock %}
 {% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Failures</h1>
+    <p class="page-subtitle">Failure reason breakdown, trend over time, and step-level error diagnostics.</p>
+  </div>
+</div>
 <div class="charts-grid">
   <div class="card"><h3 style="margin-top:0;">Failure Reasons</h3><div class="chart-box"><canvas id="reasonBar"></canvas><div id="reasonEmpty" class="chart-empty">No failures recorded.</div></div></div>
   <div class="card"><h3 style="margin-top:0;">Failures Over Time</h3><div class="chart-box"><canvas id="failLine"></canvas><div id="failEmpty" class="chart-empty">No failure trend data.</div></div></div>
@@ -17,12 +23,12 @@
       <tbody>
         {% for r in data.failed_runs %}
         <tr>
-          <td>{{ r.run_id }}</td>
+          <td class="mono">{{ r.run_id }}</td>
           <td>{% if r.ticket_key %}<a href="{{ url_for('ticket_detail', jira_key=r.ticket_key) }}">{{ r.ticket_key }}</a>{% else %}-{% endif %}</td>
           <td><span class="badge failed">{{ r.outcome }}</span></td>
           <td>{{ r.step_name or '-' }}</td>
           <td>{{ r.error_summary or '-' }}</td>
-          <td>{{ r.started_at }}</td>
+          <td class="mono">{{ r.started_at }}</td>
         </tr>
         {% else %}<tr><td colspan="6" style="color:var(--muted);">No failed runs.</td></tr>{% endfor %}
       </tbody>

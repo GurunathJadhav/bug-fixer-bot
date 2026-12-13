@@ -1,6 +1,13 @@
 {% extends "base.html" %}
 {% block title %}Overview — Bug Fixer Bot{% endblock %}
 {% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Overview</h1>
+    <p class="page-subtitle">Real-time Jira ticket intake, PR outcomes, and LLM token consumption.</p>
+  </div>
+</div>
+
 <div class="kpi-grid">
   <div class="card"><div class="kpi-label">Tickets Received</div><div class="kpi-value">{{ data.kpis.received }}</div></div>
   <div class="card"><div class="kpi-label">Valid %</div><div class="kpi-value">{{ data.kpis.valid_pct }}%</div></div>
@@ -14,14 +21,14 @@
 
 <div class="charts-grid">
   <div class="card">
-    <h3 style="margin-top:0;">Outcomes (Click to Drill Down)</h3>
+    <h3 class="card-title"><span>Outcomes</span><span class="badge">Click to Drill Down</span></h3>
     <div class="chart-box">
       <canvas id="outcomesChart"></canvas>
       <div id="outcomesEmpty" class="chart-empty">No ticket outcome data for selected filters.</div>
     </div>
   </div>
   <div class="card">
-    <h3 style="margin-top:0;">Tickets Per Day (Click to Drill Down)</h3>
+    <h3 class="card-title"><span>Tickets Per Day</span><span class="badge">Click to Drill Down</span></h3>
     <div class="chart-box">
       <canvas id="perDayChart"></canvas>
       <div id="perDayEmpty" class="chart-empty">No daily ticket activity yet.</div>

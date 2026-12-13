@@ -1,6 +1,12 @@
 {% extends "base.html" %}
 {% block title %}Fixes &amp; PRs — Bug Fixer Bot{% endblock %}
 {% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Fixes &amp; PRs</h1>
+    <p class="page-subtitle">Pull request status, merge velocity, diff sizes, and reviewer outcomes.</p>
+  </div>
+</div>
 <div class="charts-grid">
   <div class="card"><h3 style="margin-top:0;">PR Status</h3><div class="chart-box"><canvas id="prPie"></canvas><div id="prPieEmpty" class="chart-empty">No PRs yet.</div></div></div>
   <div class="card"><h3 style="margin-top:0;">Merge Rate Trend (%)</h3><div class="chart-box"><canvas id="mergeLine"></canvas><div id="mergeEmpty" class="chart-empty">No trend data.</div></div></div>

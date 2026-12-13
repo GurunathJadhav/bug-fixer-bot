@@ -1,10 +1,17 @@
 {% extends "base.html" %}
 {% block title %}Rate Limits — Bug Fixer Bot{% endblock %}
 {% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Rate Limits</h1>
+    <p class="page-subtitle">Free-tier request and token quotas across configured LLM providers and models.</p>
+  </div>
+</div>
+
 <div class="kpi-grid">
   {% for g in data.gauges %}
   <div class="card">
-    <div class="kpi-label">{{ g.provider }} / {{ g.model }}</div>
+    <div class="kpi-label mono">{{ g.provider }} / {{ g.model }}</div>
     <div class="kpi-value" style="font-size:1.3rem;">{{ "{:,}".format(g.tokens) }} / {{ "{:,}".format(g.tpd_limit) }} tok</div>
     <div class="progress-track" style="margin:8px 0;"><div class="progress-fill" style="width:{{ g.tpd_pct }}%;"></div></div>
     <div style="font-size:0.8rem; color:var(--muted);">Requests: {{ g.requests }} | Limit Hits: <strong>{{ g.hits }}</strong></div>
@@ -29,7 +36,7 @@
       <thead><tr><th>Provider</th><th>Model</th><th>Window Start</th><th>Type</th><th>Requests</th><th>Tokens</th><th>Hit Limit</th></tr></thead>
       <tbody>
         {% for r in data.rows %}
-        <tr><td>{{ r.provider }}</td><td>{{ r.model }}</td><td>{{ r.window_start }}</td><td>{{ r.window_type }}</td><td>{{ r.requests }}</td><td>{{ r.tokens }}</td><td>{{ 'YES' if r.hit_limit else 'No' }}</td></tr>
+        <tr><td>{{ r.provider }}</td><td class="mono">{{ r.model }}</td><td class="mono">{{ r.window_start }}</td><td>{{ r.window_type }}</td><td>{{ r.requests }}</td><td>{{ "{:,}".format(r.tokens) }}</td><td><span class="badge {{ 'fail' if r.hit_limit else 'ok' }}">{{ 'YES' if r.hit_limit else 'No' }}</span></td></tr>
         {% else %}<tr><td colspan="7" style="color:var(--muted);">No limit windows recorded.</td></tr>{% endfor %}
       </tbody>
     </table>

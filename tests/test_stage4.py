@@ -155,6 +155,12 @@ def test_all_9_pages_filters_and_csv(seeded_app):
     for path in ["/", "/tickets", "/tickets/BUG-1", "/fixes", "/fixes/1", "/llm", "/limits", "/failures", "/runs"]:
         res = client.get(path)
         assert res.status_code == 200, f"Failed on {path}"
+        csp = res.headers.get("Content-Security-Policy", "")
+        assert "https://fonts.googleapis.com" in csp
+        assert "https://fonts.gstatic.com" in csp
+        html = res.get_data(as_text=True)
+        assert "Plus+Jakarta+Sans" in html
+        assert "JetBrains+Mono" in html
 
     # Filter & drill-down verification
     filtered = client.get("/tickets?application=sample-api")
