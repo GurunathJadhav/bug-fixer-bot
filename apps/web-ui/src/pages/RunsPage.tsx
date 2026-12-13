@@ -15,6 +15,7 @@ export function RunsPage() {
   const [filters, setFilters] = useState<Record<string, string>>({});
   const [data, setData] = useState<RunsData | null>(null);
   const [opts, setOpts] = useState<FilterOptions>();
+  const [drill, setDrill] = useState<{ title: string; kind: string; by?: string; label?: string } | null>(null);
 
   useEffect(() => {
     apiFetch<{ data: RunsData; filter_options: FilterOptions }>(
@@ -27,7 +28,7 @@ export function RunsPage() {
   }, [filters]);
 
   return (
-    <Layout filters={filters} onFiltersChange={setFilters} filterOptions={opts}>
+    <Layout filters={filters} onFiltersChange={setFilters} filterOptions={opts} drillRequest={drill} onCloseDrill={() => setDrill(null)}>
       <div className="page-head">
         <div>
           <h1 className="page-title">Runs &amp; Health</h1>
@@ -40,8 +41,22 @@ export function RunsPage() {
       ) : (
         <>
           <div className="charts-grid">
-            <ChartCard title="Run Duration (s)" type="line" labels={data.duration_chart.labels} datasets={[{ label: "Duration (s)", data: data.duration_chart.values }]} />
-            <ChartCard title="Avg Step Duration (ms)" type="bar" labels={data.step_avg_chart.labels} datasets={[{ label: "Avg ms", data: data.step_avg_chart.values }]} />
+            <ChartCard
+              title="Run Duration (s)"
+              badge="Click to Drill Down"
+              type="line"
+              labels={data.duration_chart.labels}
+              datasets={[{ label: "Duration (s)", data: data.duration_chart.values }]}
+              onPointClick={(runId) => setDrill({ title: "Run Details", kind: "runs", by: "run", label: runId })}
+            />
+            <ChartCard
+              title="Avg Step Duration (ms)"
+              badge="Click to Drill Down"
+              type="bar"
+              labels={data.step_avg_chart.labels}
+              datasets={[{ label: "Avg ms", data: data.step_avg_chart.values }]}
+              onPointClick={(st) => setDrill({ title: "Pipeline Step Executions", kind: "runs", by: "step", label: st })}
+            />
           </div>
 
           <div className="card" style={{ marginBottom: 20 }}>

@@ -77,8 +77,22 @@ export function OverviewPage() {
               datasets={[{ label: "Tickets", data: data.per_day.values }]}
               onPointClick={(day) => setDrill({ title: "Tickets on Day", kind: "tickets", by: "day", label: day })}
             />
-            <ChartCard title="Tickets by Severity" type="doughnut" labels={data.severity.labels} datasets={[{ data: data.severity.values }]} />
-            <ChartCard title="Tokens by Provider" type="bar" labels={data.by_provider.labels} datasets={[{ label: "Tokens", data: data.by_provider.values }]} />
+            <ChartCard
+              title="Tickets by Severity"
+              badge="Click to Drill Down"
+              type="doughnut"
+              labels={data.severity.labels}
+              datasets={[{ data: data.severity.values }]}
+              onPointClick={(sev) => setDrill({ title: "Tickets by Severity", kind: "tickets", by: "severity", label: sev })}
+            />
+            <ChartCard
+              title="Tokens by Provider"
+              badge="Click to Drill Down"
+              type="bar"
+              labels={data.by_provider.labels}
+              datasets={[{ label: "Tokens", data: data.by_provider.values }]}
+              onPointClick={(prov) => setDrill({ title: "LLM Calls by Provider", kind: "llm", by: "provider", label: prov })}
+            />
           </div>
         </>
       )}

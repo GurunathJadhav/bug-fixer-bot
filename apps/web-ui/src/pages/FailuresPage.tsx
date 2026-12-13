@@ -16,6 +16,7 @@ export function FailuresPage() {
   const [filters, setFilters] = useState<Record<string, string>>({});
   const [data, setData] = useState<FailuresData | null>(null);
   const [opts, setOpts] = useState<FilterOptions>();
+  const [drill, setDrill] = useState<{ title: string; kind: string; by?: string; label?: string } | null>(null);
 
   useEffect(() => {
     apiFetch<{ data: FailuresData; filter_options: FilterOptions }>(
@@ -28,7 +29,7 @@ export function FailuresPage() {
   }, [filters]);
 
   return (
-    <Layout filters={filters} onFiltersChange={setFilters} filterOptions={opts}>
+    <Layout filters={filters} onFiltersChange={setFilters} filterOptions={opts} drillRequest={drill} onCloseDrill={() => setDrill(null)}>
       <div className="page-head">
         <div>
           <h1 className="page-title">Failures</h1>
@@ -41,9 +42,30 @@ export function FailuresPage() {
       ) : (
         <>
           <div className="charts-grid">
-            <ChartCard title="Failure Reasons" type="bar" labels={data.reasons.labels} datasets={[{ label: "Failures", data: data.reasons.values }]} />
-            <ChartCard title="Failures Over Time" type="line" labels={data.over_time.labels} datasets={[{ label: "Failures", data: data.over_time.values }]} />
-            <ChartCard title="LLM Call Errors by Provider / Model" type="bar" labels={data.llm_errors.labels} datasets={[{ label: "Errors", data: data.llm_errors.values, backgroundColor: "#ef4444" }]} />
+            <ChartCard
+              title="Failure Reasons"
+              badge="Click to Drill Down"
+              type="bar"
+              labels={data.reasons.labels}
+              datasets={[{ label: "Failures", data: data.reasons.values }]}
+              onPointClick={(rs) => setDrill({ title: "Failed Runs by Reason", kind: "failures", by: "reason", label: rs })}
+            />
+            <ChartCard
+              title="Failures Over Time"
+              badge="Click to Drill Down"
+              type="line"
+              labels={data.over_time.labels}
+              datasets={[{ label: "Failures", data: data.over_time.values }]}
+              onPointClick={(day) => setDrill({ title: "Failures on Day", kind: "failures", by: "day", label: day })}
+            />
+            <ChartCard
+              title="LLM Call Errors by Provider / Model"
+              badge="Click to Drill Down"
+              type="bar"
+              labels={data.llm_errors.labels}
+              datasets={[{ label: "Errors", data: data.llm_errors.values, backgroundColor: "#ef4444" }]}
+              onPointClick={(pm) => setDrill({ title: "LLM Error Calls", kind: "failures", by: "llm_error", label: pm })}
+            />
           </div>
 
           <div className="card">

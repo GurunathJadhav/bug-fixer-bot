@@ -14,6 +14,7 @@ export function LimitsPage() {
   const [filters, setFilters] = useState<Record<string, string>>({});
   const [data, setData] = useState<LimitsData | null>(null);
   const [opts, setOpts] = useState<FilterOptions>();
+  const [drill, setDrill] = useState<{ title: string; kind: string; by?: string; label?: string } | null>(null);
 
   useEffect(() => {
     apiFetch<{ data: LimitsData; filter_options: FilterOptions }>(
@@ -26,7 +27,7 @@ export function LimitsPage() {
   }, [filters]);
 
   return (
-    <Layout filters={filters} onFiltersChange={setFilters} filterOptions={opts}>
+    <Layout filters={filters} onFiltersChange={setFilters} filterOptions={opts} drillRequest={drill} onCloseDrill={() => setDrill(null)}>
       <div className="page-head">
         <div>
           <h1 className="page-title">Rate Limits</h1>
@@ -59,12 +60,14 @@ export function LimitsPage() {
           <div style={{ marginBottom: 20 }}>
             <ChartCard
               title="Hourly Requests & Limit Hits"
+              badge="Click to Drill Down"
               type="bar"
               labels={data.heatmap.labels}
               datasets={[
                 { label: "Requests", data: data.heatmap.req_values, backgroundColor: "#38bdf8" },
                 { label: "Limit Hits", data: data.heatmap.values, backgroundColor: "#ef4444" },
               ]}
+              onPointClick={(hr) => setDrill({ title: "Limit Windows in Hour", kind: "limits", by: "hour", label: hr })}
             />
           </div>
 

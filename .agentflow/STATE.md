@@ -32,6 +32,8 @@ strictness: balanced
 
 ## Recent Events (last 5)
 <!-- Chronological order: <compact-utc> <event-type> <id> <summary> -->
+- 2026-12-13T12:24Z ticket-create T-drilldown-all Created T-drilldown-all in ACTIVE.md
+- 2026-12-13T12:26Z ticket-done T-drilldown-all Wired clickable drill-down modals & backend filters on all charts across all 7 React pages
 - 2026-12-13T12:18Z ticket-done T-mono-1..4 Built and deployed 4 independent Vercel microservices (React UI + Auth/Config + Analytics + Hooks/Bot)
 - 2026-12-13T11:55Z ticket-create T-mono-1..4 Created 4-microservice monorepo tickets (React UI + 3 Python APIs) in ACTIVE.md
 - 2026-12-13T11:42Z ticket-done T-demo-mode Added landing page, demo mode (demo/demo + /demo), sanitized DB & 403 guardrails (32/32 tests)

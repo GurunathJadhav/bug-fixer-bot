@@ -19,3 +19,4 @@
 | T-mono-2 | `services/analytics-api` Microservice (All 9 Read/Drilldown/CSV Endpoints + Demo Mode) | 30m | 12m, ~14k | approved |
 | T-mono-3 | `services/hooks-bot-worker` Microservice (Jira Webhooks, Manual Trigger & Bot Worker) | 25m | 10m, ~12k | approved |
 | T-mono-4 | `apps/web-ui` React + Vite + TypeScript + Chart.js Microservice & 4-Service Vercel Deployment | 45m | 25m, ~26k | approved |
+| T-drilldown-all | Wire Clickable Drill-Down Modals & Backend Filters on All Charts Across All Pages | 30m | 12m, ~14k | approved |

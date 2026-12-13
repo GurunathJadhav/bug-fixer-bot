@@ -30,6 +30,7 @@ export function FixesPage() {
   const [filters, setFilters] = useState<Record<string, string>>({});
   const [data, setData] = useState<FixesData | null>(null);
   const [opts, setOpts] = useState<FilterOptions>();
+  const [drill, setDrill] = useState<{ title: string; kind: string; by?: string; label?: string } | null>(null);
 
   useEffect(() => {
     apiFetch<{ data: FixesData; filter_options: FilterOptions }>(
@@ -42,7 +43,7 @@ export function FixesPage() {
   }, [filters]);
 
   return (
-    <Layout filters={filters} onFiltersChange={setFilters} filterOptions={opts}>
+    <Layout filters={filters} onFiltersChange={setFilters} filterOptions={opts} drillRequest={drill} onCloseDrill={() => setDrill(null)}>
       <div className="page-head">
         <div>
           <h1 className="page-title">Fixes &amp; PRs</h1>
@@ -55,11 +56,46 @@ export function FixesPage() {
       ) : (
         <>
           <div className="charts-grid">
-            <ChartCard title="PR Status" type="doughnut" labels={data.status_pie.labels} datasets={[{ data: data.status_pie.values }]} />
-            <ChartCard title="Merge Rate Trend (%)" type="line" labels={data.merge_trend.labels} datasets={[{ label: "Merge %", data: data.merge_trend.values }]} />
-            <ChartCard title="Lines Changed Histogram" type="bar" labels={data.lines_hist.labels} datasets={[{ label: "Fixes", data: data.lines_hist.values }]} />
-            <ChartCard title="Review Outcomes" type="bar" labels={data.review_bar.labels} datasets={[{ label: "Count", data: data.review_bar.values }]} />
-            <ChartCard title="Coder-Reviewer Loops" type="bar" labels={data.loops_bar.labels} datasets={[{ label: "Fixes", data: data.loops_bar.values }]} />
+            <ChartCard
+              title="PR Status"
+              badge="Click to Drill Down"
+              type="doughnut"
+              labels={data.status_pie.labels}
+              datasets={[{ data: data.status_pie.values }]}
+              onPointClick={(st) => setDrill({ title: "PRs by Status", kind: "fixes", by: "status", label: st })}
+            />
+            <ChartCard
+              title="Merge Rate Trend (%)"
+              badge="Click to Drill Down"
+              type="line"
+              labels={data.merge_trend.labels}
+              datasets={[{ label: "Merge %", data: data.merge_trend.values }]}
+              onPointClick={(day) => setDrill({ title: "Fixes on Day", kind: "fixes", by: "day", label: day })}
+            />
+            <ChartCard
+              title="Lines Changed Histogram"
+              badge="Click to Drill Down"
+              type="bar"
+              labels={data.lines_hist.labels}
+              datasets={[{ label: "Fixes", data: data.lines_hist.values }]}
+              onPointClick={(b) => setDrill({ title: "Fixes in Diff Range", kind: "fixes", by: "bucket", label: b })}
+            />
+            <ChartCard
+              title="Review Outcomes"
+              badge="Click to Drill Down"
+              type="bar"
+              labels={data.review_bar.labels}
+              datasets={[{ label: "Count", data: data.review_bar.values }]}
+              onPointClick={(rv) => setDrill({ title: "Fixes by Review Outcome", kind: "fixes", by: "review", label: rv })}
+            />
+            <ChartCard
+              title="Coder-Reviewer Loops"
+              badge="Click to Drill Down"
+              type="bar"
+              labels={data.loops_bar.labels}
+              datasets={[{ label: "Fixes", data: data.loops_bar.values }]}
+              onPointClick={(lp) => setDrill({ title: "Fixes by Loops", kind: "fixes", by: "loops", label: lp })}
+            />
           </div>
 
           <div className="card">

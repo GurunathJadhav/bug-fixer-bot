@@ -37,6 +37,7 @@ export function LlmPage() {
   const [filters, setFilters] = useState<Record<string, string>>({});
   const [data, setData] = useState<LlmData | null>(null);
   const [opts, setOpts] = useState<FilterOptions>();
+  const [drill, setDrill] = useState<{ title: string; kind: string; by?: string; label?: string; series?: string } | null>(null);
 
   useEffect(() => {
     apiFetch<{ data: LlmData; filter_options: FilterOptions }>(
@@ -49,7 +50,7 @@ export function LlmPage() {
   }, [filters]);
 
   return (
-    <Layout filters={filters} onFiltersChange={setFilters} filterOptions={opts}>
+    <Layout filters={filters} onFiltersChange={setFilters} filterOptions={opts} drillRequest={drill} onCloseDrill={() => setDrill(null)}>
       <div className="page-head">
         <div>
           <h1 className="page-title">LLM Usage</h1>
@@ -71,26 +72,51 @@ export function LlmPage() {
           </div>
 
           <div className="charts-grid">
-            <ChartCard title="Tokens / Day by Model" type="bar" labels={data.stacked.labels} datasets={data.stacked.datasets} />
-            <ChartCard title="Tokens by Role" type="doughnut" labels={data.by_role.labels} datasets={[{ data: data.by_role.values }]} />
-            <ChartCard title="Avg Latency (ms)" type="line" labels={data.latency.labels} datasets={[{ label: "Latency (ms)", data: data.latency.values }]} />
+            <ChartCard
+              title="Tokens / Day by Model"
+              badge="Click to Drill Down"
+              type="bar"
+              labels={data.stacked.labels}
+              datasets={data.stacked.datasets}
+              onPointClick={(day, modelName) => setDrill({ title: "LLM Calls", kind: "llm", by: "model", label: day, series: modelName })}
+            />
+            <ChartCard
+              title="Tokens by Role"
+              badge="Click to Drill Down"
+              type="doughnut"
+              labels={data.by_role.labels}
+              datasets={[{ data: data.by_role.values }]}
+              onPointClick={(role) => setDrill({ title: "LLM Calls by Role", kind: "llm", by: "role", label: role })}
+            />
+            <ChartCard
+              title="Avg Latency (ms)"
+              badge="Click to Drill Down"
+              type="line"
+              labels={data.latency.labels}
+              datasets={[{ label: "Latency (ms)", data: data.latency.values }]}
+              onPointClick={(day) => setDrill({ title: "LLM Calls on Day", kind: "llm", by: "day", label: day })}
+            />
             <ChartCard
               title="Input vs Output Tokens by Model"
+              badge="Click to Drill Down"
               type="bar"
               labels={data.io_by_model.labels}
               datasets={[
                 { label: "Input", data: data.io_by_model.input_values, backgroundColor: "#38bdf8" },
                 { label: "Output", data: data.io_by_model.output_values, backgroundColor: "#22c55e" },
               ]}
+              onPointClick={(mod) => setDrill({ title: "LLM Calls by Model", kind: "llm", by: "model", label: mod })}
             />
             <ChartCard
               title="Calls & Errors by Provider / Model"
+              badge="Click to Drill Down"
               type="bar"
               labels={data.calls_by_model.labels}
               datasets={[
                 { label: "OK", data: data.calls_by_model.ok_values, backgroundColor: "#22c55e" },
                 { label: "Error", data: data.calls_by_model.error_values, backgroundColor: "#ef4444" },
               ]}
+              onPointClick={(pm) => setDrill({ title: "LLM Calls by Provider/Model", kind: "llm", by: "model", label: pm })}
             />
           </div>
 

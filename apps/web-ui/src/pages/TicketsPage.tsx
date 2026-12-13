@@ -53,16 +53,38 @@ export function TicketsPage() {
       ) : (
         <>
           <div className="charts-grid">
-            <ChartCard title="Pipeline Funnel" type="bar" labels={data.funnel.labels} datasets={[{ label: "Tickets", data: data.funnel.values }]} />
+            <ChartCard
+              title="Pipeline Funnel"
+              badge="Click to Drill Down"
+              type="bar"
+              labels={data.funnel.labels}
+              datasets={[{ label: "Tickets", data: data.funnel.values }]}
+              onPointClick={(stage) => setDrill({ title: "Pipeline Stage", kind: "tickets", by: "stage", label: stage })}
+            />
             <ChartCard
               title="By Status"
+              badge="Click to Drill Down"
               type="doughnut"
               labels={data.status_pie.labels}
               datasets={[{ data: data.status_pie.values }]}
               onPointClick={(st) => setDrill({ title: "Tickets by Status", kind: "tickets", by: "status", label: st })}
             />
-            <ChartCard title="By Application" type="bar" labels={data.by_app.labels} datasets={[{ label: "Tickets", data: data.by_app.values }]} />
-            <ChartCard title="By Severity" type="doughnut" labels={data.by_severity.labels} datasets={[{ data: data.by_severity.values }]} />
+            <ChartCard
+              title="By Application"
+              badge="Click to Drill Down"
+              type="bar"
+              labels={data.by_app.labels}
+              datasets={[{ label: "Tickets", data: data.by_app.values }]}
+              onPointClick={(app) => setDrill({ title: "Tickets by Project", kind: "tickets", by: "app", label: app })}
+            />
+            <ChartCard
+              title="By Severity"
+              badge="Click to Drill Down"
+              type="doughnut"
+              labels={data.by_severity.labels}
+              datasets={[{ data: data.by_severity.values }]}
+              onPointClick={(sev) => setDrill({ title: "Tickets by Severity", kind: "tickets", by: "severity", label: sev })}
+            />
           </div>
 
           <div className="card">

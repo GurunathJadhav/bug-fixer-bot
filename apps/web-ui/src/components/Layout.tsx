@@ -40,6 +40,15 @@ export function Layout({
   }, [filters]);
 
   useEffect(() => {
+    if (!drillRequest || !onCloseDrill) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onCloseDrill();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [drillRequest, onCloseDrill]);
+
+  useEffect(() => {
     if (!drillRequest) return;
     setDrillLoading(true);
     const qs = new URLSearchParams(filters);
@@ -204,9 +213,27 @@ export function Layout({
                     <tbody>
                       {drillRows.map((r, i) => (
                         <tr key={i}>
-                          {Object.keys(drillRows[0]).slice(0, 7).map((k) => (
-                            <td key={k}>{String(r[k] ?? "-")}</td>
-                          ))}
+                          {Object.keys(drillRows[0]).slice(0, 7).map((k) => {
+                            const raw = r[k];
+                            const val = raw === null || raw === undefined ? "-" : String(raw);
+                            if ((k === "jira_key" || k === "ticket_key") && val !== "-") {
+                              return (
+                                <td key={k}>
+                                  <Link to={`/tickets/${encodeURIComponent(val)}`} className="mono" onClick={onCloseDrill}>
+                                    {val}
+                                  </Link>
+                                </td>
+                              );
+                            }
+                            if (k === "pr_url" && val.startsWith("http")) {
+                              return (
+                                <td key={k}>
+                                  <a href={val} target="_blank" rel="noreferrer">View PR</a>
+                                </td>
+                              );
+                            }
+                            return <td key={k}>{val}</td>;
+                          })}
                         </tr>
                       ))}
                     </tbody>
