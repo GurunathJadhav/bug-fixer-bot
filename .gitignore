@@ -25,3 +25,6 @@ tmp_repos/
 
 .vercel
 .env*
+
+node_modules/
+dist/

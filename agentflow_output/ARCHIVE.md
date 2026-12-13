@@ -15,3 +15,7 @@
 | T-data-accuracy-charts | Fix KPI/Filter Accuracy (Open vs Merged PRs, Daily TPD) & Enrich Dashboard Charts | 35m | 14m, ~16k | approved |
 | T-auto-trigger-fix | Fix Jira Webhook Auto-Trigger, Query-Param Secret Support, Dispatch Diagnostics & Manual Trigger Button | 20m | 10m, ~11k | approved |
 | T-demo-mode | Public Read-Only Demo Mode (Landing Page, Demo Credentials, Sanitized Data, All Pages Except Settings) | 30m | 14m, ~16k | approved |
+| T-mono-1 | Monorepo Foundation (`packages/shared_core`) & `services/auth-config-api` (CORS + JWT) | 35m | 15m, ~18k | approved |
+| T-mono-2 | `services/analytics-api` Microservice (All 9 Read/Drilldown/CSV Endpoints + Demo Mode) | 30m | 12m, ~14k | approved |
+| T-mono-3 | `services/hooks-bot-worker` Microservice (Jira Webhooks, Manual Trigger & Bot Worker) | 25m | 10m, ~12k | approved |
+| T-mono-4 | `apps/web-ui` React + Vite + TypeScript + Chart.js Microservice & 4-Service Vercel Deployment | 45m | 25m, ~26k | approved |
