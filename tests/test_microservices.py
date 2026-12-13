@@ -73,6 +73,7 @@ def test_microservices_auth_analytics_and_hooks(tmp_path: Path):
     assert demo_ov.get_json()["data"]["kpis"]["received"] == 7
 
     for qs in [
+        "kind=tickets&by=status&label=merged",
         "kind=tickets&by=severity&label=medium",
         "kind=fixes&by=review&label=approved",
         "kind=llm&by=role&label=coder",
@@ -83,6 +84,11 @@ def test_microservices_auth_analytics_and_hooks(tmp_path: Path):
         dd = c_ana.get(f"/api/drilldown?{qs}", headers=demo_hdr)
         assert dd.status_code == 200
         assert len(dd.get_json()["rows"]) > 0, f"Empty drilldown for {qs}"
+
+    td = c_ana.get("/api/tickets/DEMO-1", headers=demo_hdr)
+    assert td.status_code == 200
+    detail = td.get_json()["detail"]
+    assert len(detail["calls"]) > 0 and len(detail["pipeline_stages"]) == 11
 
     # Admin login + save project + webhook dispatch
     adm_res = c_auth.post("/api/auth/login", json={"password": "admin-pass-123"})

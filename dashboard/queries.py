@@ -281,7 +281,18 @@ def get_overview_data(db: ReadOnlyDB, f: GlobalFilters) -> dict[str, Any]:
 
 
 def get_tickets_data(db: ReadOnlyDB, f: GlobalFilters) -> dict[str, Any]:
-    where, params = _build_ticket_where(f, "t")
+    # Filter effective status (including fixes.pr_state == 'merged') in Python for pr_opened/merged
+    eff_filter_status = f.status if f.status in {"merged", "pr_opened"} else ""
+    sql_filters = GlobalFilters(
+        date_from=f.date_from,
+        date_to=f.date_to,
+        application=f.application,
+        status="" if eff_filter_status else f.status,
+        model=f.model,
+        provider=f.provider,
+        q=f.q,
+    )
+    where, params = _build_ticket_where(sql_filters, "t")
     res = db.query_batch(
         [
             (f"SELECT * FROM tickets t WHERE {where} ORDER BY t.received_at DESC", params),
@@ -292,6 +303,11 @@ def get_tickets_data(db: ReadOnlyDB, f: GlobalFilters) -> dict[str, Any]:
     )
     rows, steps_rows, runs_rows, fix_rows = res[0], res[1], res[2], res[3]
     fix_state_map = {fx["ticket_key"]: fx.get("pr_state") for fx in fix_rows}
+    for r in rows:
+        if fix_state_map.get(r["jira_key"]) == "merged":
+            r["status"] = "merged"
+    if eff_filter_status:
+        rows = [r for r in rows if str(r.get("status") or "") == eff_filter_status]
     run_to_ticket = {r["run_id"]: r["ticket_key"] for r in runs_rows}
     step_map: dict[str, set[str]] = {}
     for s in steps_rows:

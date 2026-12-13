@@ -1,4 +1,4 @@
-import { ReactNode, useEffect } from "react";
+import { Component, ReactNode, useEffect } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import { AUTH_API_URL, apiFetch, getSession, setSession } from "./api/client";
 import { FailuresPage } from "./pages/FailuresPage";
@@ -34,9 +34,33 @@ function DemoEntry() {
   return <div className="container"><div className="card">Starting Demo Mode...</div></div>;
 }
 
+class ErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean; message: string }> {
+  constructor(props: { children: ReactNode }) {
+    super(props);
+    this.state = { hasError: false, message: "" };
+  }
+  static getDerivedStateFromError(err: Error) {
+    return { hasError: true, message: err.message };
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="container">
+          <div className="card">
+            <div className="flash">UI Error: {this.state.message}</div>
+            <a href="/overview" className="btn btn-secondary">Back to Overview</a>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 export function App() {
   return (
-    <BrowserRouter>
+    <ErrorBoundary>
+      <BrowserRouter>
       <Routes>
         <Route path="/" element={getSession() ? <Navigate to="/overview" replace /> : <LandingPage />} />
         <Route path="/login" element={<LoginPage />} />
@@ -54,5 +78,6 @@ export function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
+    </ErrorBoundary>
   );
 }
